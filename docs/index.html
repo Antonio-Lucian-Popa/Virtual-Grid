@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>VirtualGrid Docs</title>
+<link rel="stylesheet" href="../src/virtual-grid.css">
+<style>
+  :root {
+    --bg: #fbfbf9; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc; --accent: #2f6fdb;
+    --code-bg: #f3f2ee; --note-bg: #eef3fc; --warn-bg: #fdf3e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151514; --panel: #1d1d1c; --text: #ecebe6; --muted: #9a9993; --line: #34332f; --accent: #7aa5f2;
+      --code-bg: #23231f; --note-bg: #1c2535; --warn-bg: #33291b;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } nav.side { position: static !important; height: auto !important; border-right: 0 !important; border-bottom: 1px solid var(--line); } }
+  nav.side { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 24px 16px; border-right: 1px solid var(--line); font-size: 14px; }
+  nav.side .brand { font-weight: 700; font-size: 17px; margin-bottom: 4px; }
+  nav.side .ver { color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+  nav.side h4 { margin: 16px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  nav.side a { display: block; padding: 3px 8px; border-radius: 5px; color: var(--text); text-decoration: none; }
+  nav.side a:hover { background: var(--code-bg); }
+  main { padding: 32px 16px 96px 40px; min-width: 0; }
+  @media (max-width: 860px) { main { padding: 24px 16px 64px; } }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 48px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 28px 0 6px; }
+  p, li { max-width: 760px; }
+  a { color: var(--accent); }
+  code { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; max-width: 860px; }
+  pre code { background: none; padding: 0; font-size: 13px; }
+  table.ref { border-collapse: collapse; width: 100%; max-width: 900px; font-size: 14px; margin: 8px 0 16px; }
+  table.ref th, table.ref td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  table.ref th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  table.ref td:first-child { white-space: nowrap; }
+  .note, .warn { padding: 10px 14px; border-radius: 8px; max-width: 860px; margin: 12px 0; font-size: 14px; }
+  .note { background: var(--note-bg); } .warn { background: var(--warn-bg); }
+  .lead { font-size: 17px; color: var(--muted); max-width: 760px; }
+  .example { height: 260px; border: 1px solid var(--line); border-radius: 8px; max-width: 860px; margin: 8px 0 20px; }
+  kbd { font: 12px ui-monospace, monospace; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); }
+  .fn-list { columns: 3 220px; font-size: 13px; max-width: 900px; }
+  .fn-list div { break-inside: avoid; margin-bottom: 6px; }
+  .fn-list b { font-family: ui-monospace, monospace; }
+  .fn-list span { color: var(--muted); display: block; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; max-width: 900px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+  .card b { display: block; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="side" aria-label="Cuprins">
+    <div class="brand">VirtualGrid</div>
+    <div class="ver">v0.1.0 · fără dependențe</div>
+    <h4>Început</h4>
+    <a href="#intro">Ce este</a>
+    <a href="#install">Instalare</a>
+    <a href="#quickstart">Pornire rapidă</a>
+    <a href="#frameworks">React, Vue, Angular</a>
+    <a href="#choose">Ce folosesc când?</a>
+    <h4>Configurare</h4>
+    <a href="#data">Date</a>
+    <a href="#columns">Coloane și tipuri</a>
+    <a href="#options">Toate opțiunile</a>
+    <a href="#theming">Teme și CSS</a>
+    <h4>Funcționalități</h4>
+    <a href="#selection">Selecție și tastatură</a>
+    <a href="#editing">Editare și validare</a>
+    <a href="#clipboard">Copy / paste</a>
+    <a href="#undo">Undo / redo</a>
+    <a href="#menus">Meniuri</a>
+    <a href="#sorting">Sortare, filtrare, ascundere</a>
+    <a href="#filters">Filtre pe coloane</a>
+    <a href="#search">Căutare</a>
+    <a href="#export">Export CSV / Excel</a>
+    <a href="#frozen">Rânduri și coloane înghețate</a>
+    <a href="#lists">Dropdown și autocomplete</a>
+    <a href="#autofill">Completare automată</a>
+    <a href="#resize">Lățimea coloanelor</a>
+    <a href="#structure">Mutare, ascundere, înălțime</a>
+    <a href="#comments">Comentarii</a>
+    <a href="#merged">Celule unite</a>
+    <a href="#states">Încărcare și stare goală</a>
+    <a href="#formulas">Formule</a>
+    <a href="#workbook">Foi (Workbook)</a>
+    <a href="#unsaved">Modificări nesalvate</a>
+    <a href="#audit">Istoric modificări (audit)</a>
+    <a href="#import">Import Excel / CSV</a>
+    <h4>Referință</h4>
+    <a href="#api">Metode</a>
+    <a href="#events">Evenimente</a>
+    <a href="#keys">Scurtături</a>
+    <a href="#limits">Limite și performanță</a>
+    <a href="#architecture">Arhitectură</a>
+  </nav>
+
+  <main>
+    <section id="intro">
+      <h1>VirtualGrid</h1>
+      <p class="lead">Un grid de tip spreadsheet, fără dependențe, construit după tehnicile din Handsontable / Walkontable. Merge fluid cu 1.000.000 de rânduri și include selecție, editare, clipboard compatibil cu Excel, undo, meniuri, sortare, filtrare, panouri înghețate, formule și foi.</p>
+      <p>Tot ce vezi în <a href="../demo/index.html">pagina demo</a> folosește doar ce e descris aici. Codul e în <code>src/</code>, testele în <code>test/</code>.</p>
+      <div class="cards">
+        <div class="card"><b>Virtualizare</b>Doar rândurile și coloanele vizibile sunt în DOM. La scroll, nodurile sunt refolosite.</div>
+        <div class="card"><b>Date mari</b>Date generate dintr-o funcție: 1M rânduri fără 1M obiecte în memorie.</div>
+        <div class="card"><b>Ca un spreadsheet</b>Selecții multiple, editare, Ctrl+C/V cu Excel, Ctrl+Z, formule cu 43 de funcții.</div>
+        <div class="card"><b>Fără framework</b>JavaScript simplu (ES modules). Se folosește la fel în React, Vue, Angular sau HTML simplu.</div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2>Instalare</h2>
+      <p>Librăria e un pachet ES module (<code>"type": "module"</code>) cu un fișier CSS. Alege una din variante:</p>
+      <h3>1. Din folderul local (cel mai simplu, în același monorepo sau pe același calculator)</h3>
+<pre><code class="language-bash">npm install ../cale/către/virtual-grid</code></pre>
+      <p>npm creează un link către folder, deci modificările din librărie se văd imediat în proiect.</p>
+      <h3>2. Dintr-un repository git (pentru mai multe proiecte / echipe)</h3>
+      <p>Pune folderul <code>virtual-grid</code> într-un repository propriu (privat), apoi:</p>
+<pre><code class="language-bash">npm install git+ssh://git@github.com/ORGANIZATIA/virtual-grid.git#v0.1.0</code></pre>
+      <p>Folosește un tag (<code>#v0.1.0</code>), ca proiectele să nu primească modificări fără să vrei.</p>
+      <h3>3. Registru privat npm (GitHub Packages, Verdaccio, Azure Artifacts…)</h3>
+<pre><code class="language-bash">npm publish --registry https://REGISTRUL-TĂU
+npm install virtual-grid --registry https://REGISTRUL-TĂU</code></pre>
+      <h3>4. Fără npm: copiezi folderul</h3>
+      <p>Copiezi <code>index.js</code> și <code>src/</code> în proiect și imporți direct (orice server static merge):</p>
+<pre><code class="language-html">&lt;link rel="stylesheet" href="/lib/virtual-grid/src/virtual-grid.css"&gt;
+&lt;script type="module"&gt;
+  import { VirtualGrid } from '/lib/virtual-grid/index.js';
+&lt;/script&gt;</code></pre>
+      <h3>Importuri</h3>
+<pre><code class="language-js">import { VirtualGrid, FormulaBar, Workbook, formulas } from 'virtual-grid';
+import 'virtual-grid/style.css';            // Vite / webpack / Next / Angular CLI
+// import * as formulas from 'virtual-grid/formula';  // doar motorul de formule (merge și în Node)</code></pre>
+      <div class="note">Cerințe: un browser modern (Chrome, Edge, Firefox, Safari din ultimii ~2 ani: private fields, <code>structuredClone</code>, <code>:has()</code>, <code>color-mix()</code>). Fără polyfill-uri, fără dependențe la runtime.</div>
+    </section>
+
+    <section id="quickstart">
+      <h2>Pornire rapidă</h2>
+      <p>Containerul trebuie să aibă o înălțime (din CSS sau dintr-un layout flex/grid).</p>
+<pre><code class="language-html">&lt;div id="grid" style="height: 400px"&gt;&lt;/div&gt;</code></pre>
+<pre><code class="language-js">import { VirtualGrid } from 'virtual-grid';
+import 'virtual-grid/style.css';
+
+const grid = new VirtualGrid(document.getElementById('grid'), {
+  data: [
+    ['Ana', 'Popescu', 'Vânzări', '2021-03-14', 52000],
+    ['Ion', 'Marin', 'Design', '2019-11-02', 61000],
+  ],
+  columns: [
+    { title: 'Prenume' },
+    { title: 'Nume' },
+    { title: 'Departament', width: 140 },
+    { title: 'Angajat din', type: 'date' },
+    { title: 'Salariu', type: 'numeric', format: { style: 'currency', currency: 'RON' } },
+  ],
+  locale: 'ro-RO',
+});
+
+grid.on('change', ({ changes, source }) =&gt; save(changes));   // salvezi pe server</code></pre>
+      <p>Rezultatul (live, editabil):</p>
+      <div id="ex-quick" class="example"></div>
+    </section>
+
+    <section id="frameworks">
+      <h2>React, Vue, Angular</h2>
+      <p>Grid-ul e o clasă care primește un element. În orice framework: îl creezi după ce elementul există și apelezi <code>destroy()</code> când componenta dispare.</p>
+      <h3>React</h3>
+<pre><code class="language-jsx">import { useEffect, useRef } from 'react';
+import { VirtualGrid } from 'virtual-grid';
+import 'virtual-grid/style.css';
+
+export function Grid({ data, columns, onChange }) {
+  const ref = useRef(null);
+  const grid = useRef(null);
+
+  useEffect(() =&gt; {
+    grid.current = new VirtualGrid(ref.current, { data, columns });
+    const off = grid.current.on('change', onChange);
+    return () =&gt; { off(); grid.current.destroy(); };
+  }, []);                                   // o singură dată
+
+  useEffect(() =&gt; { grid.current?.setData({ data, columns }); }, [data, columns]);
+
+  return &lt;div ref={ref} style={{ height: 500 }} /&gt;;
+}</code></pre>
+      <h3>Vue 3</h3>
+<pre><code class="language-js">// &lt;div ref="el" style="height:500px" /&gt;
+import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
+const el = ref(null);
+let grid;
+onMounted(() =&gt; { grid = new VirtualGrid(el.value, { data: props.data, columns: props.columns }); });
+watch(() =&gt; props.data, data =&gt; grid.setData({ data }));
+onBeforeUnmount(() =&gt; grid.destroy());</code></pre>
+      <h3>Angular</h3>
+<pre><code class="language-ts">@Component({ selector: 'app-grid', template: '&lt;div #host style="height:500px"&gt;&lt;/div&gt;' })
+export class GridComponent implements AfterViewInit, OnDestroy {
+  @ViewChild('host') host!: ElementRef&lt;HTMLDivElement&gt;;
+  @Input() data: unknown[][] = [];
+  private grid?: VirtualGrid;
+  ngAfterViewInit() { this.grid = new VirtualGrid(this.host.nativeElement, { data: this.data, columns: 6 }); }
+  ngOnDestroy() { this.grid?.destroy(); }
+}</code></pre>
+      <div class="note">Nu lăsa framework-ul să randeze conținut în interiorul containerului grid-ului: grid-ul își administrează singur DOM-ul.</div>
+    </section>
+
+    <section id="choose">
+      <h2>Ce folosesc când?</h2>
+      <p>Ghid pentru proiectele noi: pornește de la situație și folosește doar ce îți trebuie.</p>
+      <table class="ref">
+        <thead><tr><th>Situația ta</th><th>Ce folosești</th></tr></thead>
+        <tbody>
+          <tr><td>Un tabel editabil obișnuit (sute–mii de rânduri)</td><td><code>data</code> ca array + <code>columns</code> cu tipuri; asculți <code>change</code> și salvezi.</td></tr>
+          <tr><td>Date foarte mari (sute de mii – milioane)</td><td><code>data: { rows, value(r, c) }</code> sau un store propriu (<code>get</code>/<code>set</code>) peste API. <code>rowHeights</code> număr fix (cel mai rapid).</td></tr>
+          <tr><td>Datele vin de la server</td><td><code>setLoading(true)</code> cât aștepți, apoi <code>setData({ data })</code> și <code>setLoading(false)</code>.</td></tr>
+          <tr><td>Doar afișare, fără editare</td><td><code>readOnly: true</code>; păstrezi selecția și copy.</td></tr>
+          <tr><td>Rânduri cu antet / total care trebuie să rămână vizibile</td><td><code>frozen: { top: 1 }</code> (sau <code>bottom</code>), un rând cu formule pentru totaluri.</td></tr>
+          <tr><td>Coloane cheie (nume, ID) mereu vizibile</td><td><code>frozen: { start: 2 }</code>; utilizatorul le poate muta din linia de înghețare.</td></tr>
+          <tr><td>Utilizatorul filtrează singur, ca în Excel</td><td>Nimic de configurat: ⋮ → „Filtrează…”. Din cod: <code>setColumnFilter(c, spec)</code>; salvezi <code>columnFilters</code> ca să le refaci.</td></tr>
+          <tr><td>Filtru din afara tabelului (un câmp de căutare, un tab „Doar activi”)</td><td><code>setFilter(fn, { columns })</code> + <code>emptyState</code> cu un mesaj care explică ce să facă. Se combină cu filtrele pe coloane.</td></tr>
+          <tr><td>„Unde apare X?” în tot tabelul</td><td><code>SearchBar</code> deasupra grid-ului (și <kbd>Ctrl</kbd>+<kbd>F</kbd>), sau <code>grid.search(text)</code> + <code>searchNext()</code>.</td></tr>
+          <tr><td>Utilizatorul vrea datele în Excel / alt sistem</td><td><code>grid.downloadData('raport.xlsx')</code> (sau <code>.csv</code>); exportă exact ce se vede. Pentru mai multe foi: <code>workbook.downloadXLSX()</code>.</td></tr>
+          <tr><td>Valori dintr-o listă fixă (status, categorie, responsabil)</td><td><code>type: 'dropdown', source: [...]</code>: doar valori din listă, scrise corect chiar dacă tastezi fără diacritice.</td></tr>
+          <tr><td>Sugestii dintr-o listă mare sau de pe server (orașe, clienți, produse)</td><td><code>type: 'autocomplete', source: query =&gt; fetch(…)</code>; <code>strict: true</code> dacă trebuie să fie din listă.</td></tr>
+          <tr><td>Introducere repetitivă (numerotări, date consecutive, aceeași formulă pe fiecare rând)</td><td>Pătrățelul de completare (<code>fillHandle</code>, activ implicit) sau <code>grid.autofill(cell)</code> din cod.</td></tr>
+          <tr><td>Utilizatorul își aranjează singur tabelul</td><td>Implicit: trage header-ele ca să mute coloane / rânduri, ascunde rânduri din meniu, trage marginea rândului. Salvezi <code>columnOrder</code>, <code>hiddenRows</code>, <code>hiddenColumns</code> și le dai înapoi la pornire.</td></tr>
+          <tr><td>Lățimile alese de utilizator trebuie păstrate</td><td>Asculți <code>columnresize</code>, salvezi <code>getColumnWidth(c)</code>, le pui înapoi în <code>columns[i].width</code>.</td></tr>
+          <tr><td>Utilizatorul nu trebuie să piardă ce a lucrat (refresh, Back, tab închis)</td><td><code>UnsavedChangesGuard</code> cu <code>save</code> și <code>draftKey</code>; la pornire <code>guard.restoreDraft()</code>; în router <code>await guard.confirmLeave()</code>.</td></tr>
+          <tr><td>Trebuie să știi cine a modificat ce</td><td><code>AuditLog</code> cu utilizatorul logat + <code>onRecord</code> care trimite intrările la server; <code>AuditPanel</code> pentru istoric în pagină. Serverul păstrează varianta de încredere.</td></tr>
+          <tr><td>Utilizatorul are deja datele într-un Excel</td><td><code>await grid.importData(file)</code> din <code>&lt;input type="file"&gt;</code> sau drag &amp; drop; pentru toate foile, <code>workbook.importFile(file)</code>.</td></tr>
+          <tr><td>Rapoarte grupate (antete pe mai multe coloane, regiuni pe mai multe rânduri)</td><td><code>mergeCells: [{ row, col, rowspan, colspan }]</code> + <code>frozen: { top }</code> pentru antete. Nu le combina cu sortare / filtrare: alea mută rândurile.</td></tr>
+          <tr><td>Calcule de tip Excel</td><td><code>formulas</code> + <code>FormulaBar</code> deasupra grid-ului.</td></tr>
+          <tr><td>Mai multe tabele legate (comenzi, prețuri…)</td><td><code>Workbook</code> cu câte o foaie pentru fiecare.</td></tr>
+          <tr><td>Reguli de business la introducere</td><td><code>columns[i].validator</code>; pentru reguli complexe, override <code>setValue</code> care întoarce <code>false</code>.</td></tr>
+          <tr><td>Meniuri proprii (de ex. „Exportă selecția”)</td><td><code>PopupMenu</code> + <code>grid.getRangeValues(range)</code>; ascunzi meniul implicit cu <code>contextMenu: false</code>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="data">
+      <h2>Date</h2>
+      <p>Opțiunea <code>data</code> acceptă patru forme. Grid-ul nu mută niciodată datele: sortarea, filtrarea, ascunderea, inserarea și ștergerea schimbă doar ordinea vizuală (vezi <a href="#architecture">Arhitectură</a>).</p>
+      <table class="ref">
+        <thead><tr><th>Formă</th><th>Exemplu</th><th>Când</th></tr></thead>
+        <tbody>
+          <tr><td>Array de array-uri</td><td><code>[['Ana', 3], ['Ion', 5]]</code></td><td>Cazul obișnuit. Array-ul e modificat pe loc la editare.</td></tr>
+          <tr><td>Array de obiecte</td><td><code>[{ name: 'Ana', age: 3 }]</code> cu <code>columns: [{ data: 'name' }, { data: 'age' }]</code></td><td>Date de la API (JSON).</td></tr>
+          <tr><td>Generator</td><td><code>{ rows: 1_000_000, value: (r, c) =&gt; … }</code></td><td>Volume mari, date calculate. Doar editările sunt ținute în memorie.</td></tr>
+          <tr><td>Store propriu</td><td><code>{ get(r, c), set(r, c, value) }</code></td><td>Backend propriu, cache, IndexedDB. <code>r</code> și <code>c</code> sunt indici fizici.</td></tr>
+        </tbody>
+      </table>
+<pre><code class="language-js">grid.getDataAt(r, c);        // valoarea (formulele calculate)
+grid.getDisplayAt(r, c);     // textul afișat
+grid.setDataAt(r, c, '42');  // ca și cum ar fi tastat: validare + undo + eveniment change
+grid.getData();              // toate valorile vizibile, ca matrice
+grid.setData({ data, columns });   // date noi (resetează sortarea, filtrul, istoricul)</code></pre>
+    </section>
+
+    <section id="columns">
+      <h2>Coloane și tipuri</h2>
+<pre><code class="language-js">columns: [
+  { title: 'Produs', width: 200 },
+  { title: 'Cantitate', type: 'numeric', validator: v =&gt; v &gt;= 0 },
+  { title: 'Preț', type: 'numeric', format: { style: 'currency', currency: 'EUR' } },
+  { title: 'Livrare', type: 'date', format: { day: '2-digit', month: '2-digit', year: 'numeric' } },
+  { title: 'Activ', type: 'checkbox' },
+  { title: 'ID', readOnly: true, className: 'mono' },
+  { title: 'Cod', format: v =&gt; v.toUpperCase() },        // format ca funcție
+  { title: 'Status', type: 'dropdown', source: ['Nou', 'În lucru', 'Gata'] },
+  { title: 'Oraș', type: 'autocomplete', source: q =&gt; api.cities(q) },   // listă sau funcție (poate întoarce Promise)
+]
+// Foarte multe coloane: definiție ca funcții
+columns: { count: 500, title: c =&gt; `Luna ${c + 1}`, type: () =&gt; 'numeric', width: () =&gt; 90 }</code></pre>
+      <table class="ref">
+        <thead><tr><th>Proprietate</th><th>Ce face</th></tr></thead>
+        <tbody>
+          <tr><td><code>title</code></td><td>Textul din header. Implicit A, B, C…</td></tr>
+          <tr><td><code>type</code></td><td><code>'text'</code> (implicit), <code>'numeric'</code>, <code>'date'</code>, <code>'checkbox'</code>, <code>'dropdown'</code>, <code>'autocomplete'</code>. Stabilește parsarea, validarea, alinierea și sortarea.</td></tr>
+          <tr><td><code>source</code></td><td>La dropdown / autocomplete: opțiunile, ca array, sau <code>query =&gt; array | Promise&lt;array&gt;</code>.</td></tr>
+          <tr><td><code>strict</code></td><td>Doar valori din <code>source</code>. Implicit <code>true</code> la dropdown, <code>false</code> la autocomplete.</td></tr>
+          <tr><td><code>visibleRows</code></td><td>Câte opțiuni se văd în listă fără scroll (implicit 8).</td></tr>
+          <tr><td><code>format</code></td><td>Opțiuni <code>Intl.NumberFormat</code> / <code>Intl.DateTimeFormat</code>, sau o funcție <code>value =&gt; text</code>.</td></tr>
+          <tr><td><code>width</code></td><td>Lățimea în pixeli (implicit 100).</td></tr>
+          <tr><td><code>align</code></td><td><code>'left' | 'center' | 'right' | 'justify'</code>. Numerele sunt implicit la dreapta.</td></tr>
+          <tr><td><code>readOnly</code></td><td>Toată coloana doar pentru citire.</td></tr>
+          <tr><td><code>validator</code></td><td><code>value =&gt; boolean</code>, după parsare. <code>false</code> = respins (editorul rămâne deschis, cu roșu).</td></tr>
+          <tr><td><code>data</code></td><td>Cheia din obiect (pentru date ca obiecte) sau indexul din array.</td></tr>
+          <tr><td><code>className</code></td><td>Clasă CSS adăugată pe celulele coloanei.</td></tr>
+        </tbody>
+      </table>
+      <p><b>Ce acceptă tipurile la tastare / paste:</b> <code>numeric</code>: <code>12</code>, <code>-3.5</code>, <code>-3,5</code>, <code>1 234,5</code>. <code>date</code>: <code>2024-03-05</code>, <code>5.3.2024</code>, <code>05/03/2024</code> (zi/lună/an), salvată ISO. <code>checkbox</code>: da/nu, true/false, 1/0, x. Gol e mereu permis; o formulă (<code>=…</code>) e permisă pe orice tip.</p>
+    </section>
+
+    <section id="options">
+      <h2>Toate opțiunile</h2>
+      <table class="ref">
+        <thead><tr><th>Opțiune</th><th>Implicit</th><th>Descriere</th></tr></thead>
+        <tbody>
+          <tr><td><code>data</code></td><td>–</td><td>Vezi <a href="#data">Date</a>.</td></tr>
+          <tr><td><code>columns</code></td><td>–</td><td>Array de definiții, <code>{ count, … }</code> sau un număr.</td></tr>
+          <tr><td><code>rowHeights</code></td><td><code>24</code></td><td>Număr (uniform, cel mai rapid), funcție <code>(rândFizic) =&gt; px</code>, sau <code>{ base, exceptions: rândFizic =&gt; px | undefined }</code> pentru câteva rânduri diferite.</td></tr>
+          <tr><td><code>frozen</code></td><td><code>{}</code></td><td><code>{ top, bottom, start, end }</code>: rânduri/coloane înghețate.</td></tr>
+          <tr><td><code>locale</code></td><td>limba browserului</td><td>Formatarea numerelor/datelor și sortarea textului.</td></tr>
+          <tr><td><code>rowHeaders</code> / <code>colHeaders</code></td><td><code>true</code></td><td>Arată numerele rândurilor / titlurile coloanelor.</td></tr>
+          <tr><td><code>headerHeight</code></td><td><code>30</code></td><td>Înălțimea header-ului de coloane.</td></tr>
+          <tr><td><code>rowHeaderWidth</code></td><td>automat</td><td>Lățimea coloanei cu numere (implicit după numărul de cifre).</td></tr>
+          <tr><td><code>readOnly</code></td><td><code>false</code></td><td>Tot grid-ul doar pentru citire.</td></tr>
+          <tr><td><code>contextMenu</code></td><td><code>true</code></td><td>Meniul de click dreapta.</td></tr>
+          <tr><td><code>columnMenu</code></td><td><code>true</code></td><td>Butonul ⋮ din header și meniul coloanei.</td></tr>
+          <tr><td><code>freezeLines</code></td><td><code>true</code></td><td>Liniile de înghețare care se pot trage.</td></tr>
+          <tr><td><code>emptyState</code></td><td>mesaj generic</td><td><code>{ title, description }</code> sau <code>reason =&gt; ({ … })</code>, cu <code>reason</code> = <code>'empty' | 'filtered'</code>.</td></tr>
+          <tr><td><code>manualColumnResize</code></td><td><code>true</code></td><td>Mânerul de pe marginea header-ului: tragi ca să schimbi lățimea, dublu-click o potrivește după conținut.</td></tr>
+          <tr><td><code>manualColumnMove</code> · <code>manualRowMove</code></td><td><code>true</code></td><td>Mutarea coloanelor / rândurilor selectate prin tragerea header-ului.</td></tr>
+          <tr><td><code>manualRowResize</code></td><td><code>true</code></td><td>Mânerul de pe marginea de jos a header-ului de rând.</td></tr>
+          <tr><td><code>columnOrder</code></td><td>–</td><td>Ordinea coloanelor ca indici în date (din <code>grid.columnOrder</code>).</td></tr>
+          <tr><td><code>hiddenRows</code></td><td>–</td><td>Rânduri ascunse la pornire, ca indici în date (din <code>grid.hiddenRows</code>).</td></tr>
+          <tr><td><code>comments</code></td><td><code>true</code></td><td>Comentariile pe celule (meniul contextual, <kbd>Shift</kbd>+<kbd>F2</kbd>).</td></tr>
+          <tr><td><code>cellComments</code></td><td>–</td><td>Comentarii la pornire: <code>[{ row, col, text }]</code> (indici în date, ca <code>grid.comments</code>).</td></tr>
+          <tr><td><code>fillHandle</code></td><td><code>true</code></td><td>Pătrățelul de completare din colțul selecției.</td></tr>
+          <tr><td><code>mergeCells</code></td><td><code>[]</code></td><td>Celule unite la pornire: <code>[{ row, col, rowspan, colspan }]</code> (formatul din Handsontable; <code>col</code> e indexul coloanei în date). Vezi <a href="#merged">Celule unite</a>.</td></tr>
+          <tr><td><code>rowOrder</code></td><td>–</td><td>Ordinea rândurilor ca indici în date (din <code>grid.physicalRowOrder</code>): recreezi un grid cu aceeași sortare, inserări și ștergeri. <code>Workbook.duplicateSheet</code> o folosește.</td></tr>
+          <tr><td><code>formulas</code></td><td><code>null</code></td><td>Modulul de formule (<code>import { formulas } from 'virtual-grid'</code>). Fără el, textul <code>=…</code> rămâne text.</td></tr>
+          <tr><td><code>onChange</code></td><td>–</td><td><code>(changes, source) =&gt; void</code>, la fel ca evenimentul <code>change</code>.</td></tr>
+          <tr><td><code>getValue</code> / <code>getEditValue</code> / <code>setValue</code></td><td>–</td><td>Override complet al datelor (nivel jos): <code>(rândFizic, colFizic)</code>. <code>setValue</code> întoarce <code>false</code> ca să respingă.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="theming">
+      <h2>Teme și CSS</h2>
+      <p>Toate culorile sunt variabile CSS pe <code>.vg</code>. Modul întunecat e automat (<code>prefers-color-scheme</code>) sau forțat cu <code>&lt;html data-theme="dark"&gt;</code>.</p>
+<pre><code class="language-css">.vg {
+  --vg-accent: #0a7d5a;          /* selecție, editor, sortare */
+  --vg-header-bg: #f0f6f3;
+  --vg-font: 14px/1.35 Inter, sans-serif;
+  --vg-ref-0: #0a7d5a;           /* culorile referințelor din formule (0–5) */
+}
+.vg td.mono { font-family: ui-monospace, monospace; }   /* columns[i].className */</code></pre>
+      <p>Variabile: <code>--vg-bg</code>, <code>--vg-text</code>, <code>--vg-muted</code>, <code>--vg-line</code>, <code>--vg-header-bg</code>, <code>--vg-header-text</code>, <code>--vg-accent</code>, <code>--vg-accent-text</code>, <code>--vg-sel-fill</code>, <code>--vg-sel-header</code>, <code>--vg-ro-bg</code>, <code>--vg-filtered</code>, <code>--vg-freeze-line</code>, <code>--vg-error</code>, <code>--vg-font</code>, <code>--vg-ref-0…5</code>.</p>
+      <p>Clase utile pe celule: <code>al-left|center|right|justify</code>, <code>va-top|middle|bottom</code>, <code>ro</code> (doar citire). Pe header-e: <code>sel</code>, <code>full</code>, <code>sorted</code>, <code>filtered</code>, <code>hidden-before|after</code>.</p>
+    </section>
+
+    <section id="selection">
+      <h2>Selecție și tastatură</h2>
+      <ul>
+        <li>Click, drag (cu auto-scroll în afara tabelului), <kbd>Shift</kbd>+click extinde, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+click sau drag adaugă o zonă nouă.</li>
+        <li>Click pe header de coloană / rând selectează coloana / rândul; colțul selectează tot.</li>
+        <li>Selecția nu pune clase pe celule: e desenată ca dreptunghiuri, deci și „tot tabelul” (200M celule) costă la fel de puțin.</li>
+      </ul>
+<pre><code class="language-js">grid.selectRange({ r: 0, c: 0 }, { r: 9, c: 2 });
+grid.addRange({ r: 20, c: 0 });            // a doua zonă
+grid.selection;   // { active: {r, c}, range: {r0, r1, c0, c1} }
+grid.ranges;      // toate zonele
+grid.on('select', sel =&gt; …);</code></pre>
+    </section>
+
+    <section id="editing">
+      <h2>Editare și validare</h2>
+      <ul>
+        <li><b>Complet</b> (dublu-click, <kbd>Enter</kbd>, <kbd>F2</kbd>): pornește cu valoarea celulei, săgețile mută cursorul în text.</li>
+        <li><b>Rapid</b> (începi să tastezi): înlocuiește valoarea, săgețile salvează și mută selecția.</li>
+        <li><kbd>Enter</kbd>/<kbd>Tab</kbd> salvează și mută, <kbd>Esc</kbd> anulează, <kbd>Alt</kbd>+<kbd>Enter</kbd> rând nou, click în altă parte salvează.</li>
+        <li>O valoare respinsă (tip greșit, <code>validator</code>) lasă editorul deschis, cu chenar roșu.</li>
+        <li>Celulele „doar citire” (coloană, meniu sau <code>readOnly</code>) nu deschid editorul; Delete le sare, paste le respinge.</li>
+      </ul>
+    </section>
+
+    <section id="clipboard">
+      <h2>Copy / paste</h2>
+      <p><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd>, compatibil cu Excel și Google Sheets: în clipboard se scriu TSV (<code>text/plain</code>) și un tabel HTML. Formulele se copiază ca formule. Dacă selecția e un multiplu exact al clipboard-ului, valorile se repetă pe toată selecția. Peste 100.000 de celule, operația e refuzată.</p>
+      <p>Pentru export propriu: <code>grid.getRangeValues(range, 'raw' | 'display' | 'edit')</code> și <code>toTSV(matrix)</code>.</p>
+    </section>
+
+    <section id="undo">
+      <h2>Undo / redo</h2>
+      <p><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>. Fiecare acțiune e un singur pas (o editare, un paste de 5.000 de celule, o sortare, o ascundere de coloane, o inserare de rânduri, o aliniere). Pașii țin indici fizici, deci rămân corecți după sortare sau filtrare. Maxim 100 de pași; <code>setData</code> golește istoricul.</p>
+<pre><code class="language-js">grid.undo(); grid.redo();
+grid.history;   // { undoSize, redoSize, nextUndo: 'paste 4 celule', nextRedo }</code></pre>
+    </section>
+
+    <section id="menus">
+      <h2>Meniuri</h2>
+      <h3>Meniul contextual (click dreapta, tasta Meniu, <kbd>Shift</kbd>+<kbd>F10</kbd>)</h3>
+      <p>Inserează rânduri deasupra / dedesubt (câte are zona activă), șterge rândurile selectate, aliniere, doar citire, îngheață / dezgheață rândurile până la selecție.</p>
+      <h3>Meniul coloanei (butonul ⋮ din header)</h3>
+      <p>Sortează crescător / descrescător / anulează sortarea, aliniere, ascunde coloana / arată coloanele ascunse, îngheață / dezgheață coloanele.</p>
+      <p>Comenzile se pot rula și din cod: <code>grid.runCommand('row_above' | 'row_below' | 'remove_row' | 'align_center' | 'valign_top' | 'read_only' | 'sort_asc' | 'sort_desc' | 'sort_clear' | 'hide_column' | 'show_columns' | 'freeze_columns' | 'unfreeze_columns' | 'freeze_rows' | 'unfreeze_rows')</code>.</p>
+      <p>Meniu propriu, cu același aspect și aceeași navigare din tastatură:</p>
+<pre><code class="language-js">import { PopupMenu } from 'virtual-grid';
+const menu = new PopupMenu(document, { onCommand: id =&gt; run(id) });
+menu.open([{ id: 'export', label: 'Exportă selecția' }, { separator: true }, { id: 'x', label: 'Altceva', disabled: true }], x, y);</code></pre>
+    </section>
+
+    <section id="sorting">
+      <h2>Sortare, filtrare, ascundere</h2>
+<pre><code class="language-js">await grid.sortColumn(3, 'asc');     // 'asc' | 'desc' | null (ordinea inițială)
+await grid.sortColumns([{ column: 3, dir: 'asc' }, { column: 5, dir: 'desc' }]);   // după oraș, apoi salariu
+await grid.addSortColumn(1, 'asc');  // adaugă o coloană la sortarea existentă
+grid.sortState;                      // { column, physicalColumn, dir, columns: [lanțul întreg] }
+
+grid.setFilter(get =&gt; get(3) === 'London', { columns: [3] });  // get(c) = valoarea din coloana vizuală c
+grid.setFilter(null);                // scoate filtrul
+grid.rowCount; grid.totalRowCount;   // vizibile / toate
+
+grid.hideColumns([1, 2]); grid.showAllColumns(); grid.hiddenColumns;</code></pre>
+      <ul>
+        <li>Sortarea folosește tipul coloanei: numerele numeric, textul cu <code>Intl.Collator</code> (diacritice corecte, „item 2” înainte de „item 10”), celulele goale mereu la final. Rândurile înghețate rămân pe loc (un rând de total sus nu e sortat).</li>
+        <li><b>Mai multe coloane:</b> din ⋮ al altei coloane, <b>Apoi după această coloană</b> (crescător / descrescător) o adaugă la sortare; header-ele arată ordinea (▲1, ▼2). „Sortează crescător” pornește o sortare nouă doar după coloana aceea.</li>
+        <li>Peste 20.000 de rânduri, sortarea arată overlay-ul de încărcare (1M rânduri ≈ 1 s; după două coloane ≈ 0,7 s în demo).</li>
+        <li>Filtrul nu e pas de undo. Rândurile adăugate cât filtrul e activ rămân vizibile.</li>
+      </ul>
+    </section>
+
+    <section id="filters">
+      <h2>Filtre pe coloane</h2>
+      <p>Din meniul ⋮ al coloanei: <b>Filtrează…</b> deschide panoul cu o <b>condiție</b> și <b>lista de valori</b> (cu căutare, „Selectează tot”, „Golește” și câte rânduri are fiecare valoare). <b>Șterge filtrul coloanei</b> îl scoate. Filtrele mai multor coloane se combină cu ȘI; coloana filtrată e marcată în header.</p>
+<pre><code class="language-js">await grid.setColumnFilter(3, { excluded: ['Paris', ''] });                     // debifează Paris și (Gol)
+await grid.setColumnFilter(5, { condition: { name: 'between', args: ['50000', '90000'] } });
+await grid.setColumnFilter(4, { condition: { name: 'after', args: ['2022-01-01'] }, excluded: [] });
+grid.getColumnFilter(5);        // { condition, excluded } sau null
+grid.columnFilters;             // [{ column, physicalColumn, spec }]: le salvezi și le pui înapoi
+await grid.clearColumnFilter(5);
+await grid.clearFilters();      // toate, inclusiv setFilter(fn)
+await grid.columnValues(3);     // { values: [{ text, raw, count }], truncated } (ce arată lista)
+grid.openFilterPanel(3);        // panoul, din propriul tău buton</code></pre>
+      <table class="ref">
+        <thead><tr><th>Tip coloană</th><th>Condiții</th></tr></thead>
+        <tbody>
+          <tr><td>toate</td><td><code>empty</code>, <code>not_empty</code>, <code>eq</code>, <code>neq</code></td></tr>
+          <tr><td>text, dropdown, autocomplete</td><td><code>contains</code>, <code>not_contains</code>, <code>begins_with</code>, <code>ends_with</code></td></tr>
+          <tr><td>numeric</td><td><code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code>, <code>between</code>, <code>not_between</code></td></tr>
+          <tr><td>date</td><td><code>before</code>, <code>after</code>, <code>between</code>, <code>not_between</code> (argumente ISO <code>2024-03-05</code>)</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>Textul se compară fără majuscule și diacritice; numerele după valoare (<code>1 000,5</code> e acceptat); datele după data ISO.</li>
+        <li><code>excluded</code> ține valorile <b>debifate</b> (textul afișat, <code>''</code> = „(Gol)”). O valoare nouă, apărută după filtrare, rămâne vizibilă.</li>
+        <li>Lista de valori arată doar ce trece de <b>celelalte</b> filtre (ca în Handsontable), se calculează în fundal și arată cel mult 500 de valori o dată (restul, cu căutarea); peste 20.000 de valori distincte se oprește.</li>
+        <li>Peste 20.000 de rânduri, filtrarea arată overlay-ul de încărcare. Filtrele nu sunt pași de undo. Cu celule unite, filtrarea e refuzată.</li>
+      </ul>
+    </section>
+
+    <section id="search">
+      <h2>Căutare</h2>
+<pre><code class="language-js">import { SearchBar } from 'virtual-grid';
+
+new SearchBar(document.getElementById('cautare'), grid);   // câmp + „3 din 120” + ↑ ↓ + alegerea coloanei
+
+// sau din cod:
+const { count, truncated } = await grid.search('popescu', { columns: [1, 2], limit: 10000 });
+grid.searchNext();        // selectează următorul rezultat (searchNext(true) = precedentul)
+grid.searchState;         // { query, count, current, truncated }
+grid.clearSearch();</code></pre>
+      <ul>
+        <li>Celulele găsite sunt galbene, cea curentă portocalie (<code>.vg-found</code>, <code>.vg-found-current</code>). Caută în textul afișat, fără majuscule și diacritice, doar în rândurile vizibile.</li>
+        <li><kbd>Ctrl</kbd>+<kbd>F</kbd> în grid mută focusul în <code>SearchBar</code> (fără bară, rămâne căutarea browserului). În bară: <kbd>Enter</kbd> / <kbd>↓</kbd> următorul, <kbd>Shift</kbd>+<kbd>Enter</kbd> / <kbd>↑</kbd> precedentul, <kbd>Esc</kbd> șterge.</li>
+        <li>Căutarea lucrează în bucăți de ~12 ms: pagina nu se blochează (5M celule ≈ 3 s în demo), iar o căutare nouă o oprește pe cea veche. Se oprește la <code>limit</code> rezultate.</li>
+        <li><code>SearchBar</code> caută din nou după sortare, filtrare și editări.</li>
+      </ul>
+    </section>
+
+    <section id="export">
+      <h2>Export CSV / Excel</h2>
+<pre><code class="language-js">grid.downloadData('angajati.xlsx');                          // formatul vine din extensie
+grid.downloadData('angajati.csv', { delimiter: ';' });        // ; pentru Excel cu setări românești
+grid.downloadData('selectie.csv', { range: 'selection', headers: false });
+const blob = grid.exportData({ format: 'xlsx' });             // Blob, de ex. pentru upload
+workbook.downloadXLSX('tot.xlsx');                            // toate foile, câte o foaie Excel fiecare
+
+import { toXLSX, toCSV } from 'virtual-grid';                 // scriitoarele, pentru date proprii
+toXLSX([{ name: 'Raport', rows: [['A', 1]], headerRows: 1, widths: [120, 80] }]);</code></pre>
+      <ul>
+        <li>Se exportă ce vede utilizatorul: rândurile filtrate, în ordinea sortată, coloanele vizibile, cu titlurile ca prim rând.</li>
+        <li><code>values: 'raw'</code> (implicit): numere ca numere, date ca date Excel, rezultatul formulelor. <code>values: 'display'</code>: textul formatat (<code>140.000 USD</code>).</li>
+        <li><b>.xlsx</b> adevărat (fără dependențe): antet îngroșat și înghețat, lățimile coloanelor, coloanele / rândurile înghețate, celulele unite. Formulele se exportă ca valori.</li>
+        <li><b>CSV</b> cu BOM UTF-8, ca Excel să afișeze corect diacriticele.</li>
+        <li>Cel mult 2.000.000 de celule o dată (altfel <code>RangeError</code>): pentru tabele uriașe, exportă o selecție sau filtrează întâi.</li>
+      </ul>
+    </section>
+
+    <section id="frozen">
+      <h2>Rânduri și coloane înghețate</h2>
+<pre><code class="language-js">new VirtualGrid(el, { …, frozen: { top: 1, bottom: 0, start: 2, end: 1 } });
+grid.setFrozen({ start: 3 });   // din cod
+grid.frozen;                    // înghețarea efectivă</code></pre>
+      <p>Utilizatorul poate trage liniile de înghețare (sus și la început apar mereu; jos și la sfârșit, când există) sau poate folosi meniurile. Un grid nu poate îngheța mai mult decât încape pe ecran.</p>
+      <div id="ex-frozen" class="example"></div>
+    </section>
+
+    <section id="lists">
+      <h2>Dropdown și autocomplete</h2>
+<pre><code class="language-js">columns: [
+  { title: 'Status', type: 'dropdown', source: ['De făcut', 'În lucru', 'Gata'] },
+  { title: 'Oraș', type: 'autocomplete',
+    source: query =&gt; fetch(`/api/orase?q=${encodeURIComponent(query)}`).then(r =&gt; r.json()) },
+  { title: 'Client', type: 'autocomplete', source: clienti, strict: true, visibleRows: 12 },
+]</code></pre>
+      <ul>
+        <li>Celulele au o săgeată ▾; click pe ea, <kbd>F2</kbd>, <kbd>Enter</kbd> sau dublu-click deschid lista cu toate opțiunile și valoarea curentă marcată. Dacă începi direct să tastezi, lista se filtrează după text.</li>
+        <li>Căutarea ignoră majusculele și diacriticele („brasov” găsește „Brașov”); opțiunile care încep cu textul vin primele, iar partea potrivită apare îngroșată.</li>
+        <li><kbd>↑</kbd><kbd>↓</kbd> aleg, <kbd>Enter</kbd> / <kbd>Tab</kbd> pun opțiunea și trec mai departe, click pe opțiune o pune, <kbd>Esc</kbd> renunță.</li>
+        <li><b>dropdown</b> (strict): o valoare din afara listei e respinsă, la tastare, paste și completare automată. Textul tastat fără diacritice e salvat cum e scris în listă.</li>
+        <li><b>autocomplete</b>: sugestii, dar orice text e valid (sau doar cele din listă, cu <code>strict: true</code>).</li>
+        <li>O sursă ca funcție e chemată la 150 ms după ultima tastă; răspunsurile întârziate pentru un text vechi sunt ignorate. Cu o sursă asincronă, <code>strict</code> nu se poate verifica la paste.</li>
+      </ul>
+    </section>
+
+    <section id="autofill">
+      <h2>Completare automată (fill handle)</h2>
+      <p>Pătrățelul albastru din colțul de jos-dreapta al selecției se trage în jos, sus, stânga sau dreapta. Zona care se va completa apare punctată până dai drumul.</p>
+      <table class="ref">
+        <thead><tr><th>Selecția</th><th>Ce se completează</th></tr></thead>
+        <tbody>
+          <tr><td><code>1, 2</code> · <code>10, 7.5</code></td><td>Seria continuă: 3, 4, 5… · 5, 2.5…</td></tr>
+          <tr><td><code>2026-01-30</code> · <code>2026-01-01, 2026-01-08</code></td><td>Zilele următoare · din 7 în 7 zile</td></tr>
+          <tr><td><code>Item 1</code> · <code>Q-08, Q-09</code></td><td>Item 2, Item 3… · Q-10, Q-11 (zero-urile din față rămân)</td></tr>
+          <tr><td><code>=F1*120</code> · <code>=F1*$F$1</code></td><td>=F2*120, =F3*120… · referințele cu <code>$</code> rămân fixe</td></tr>
+          <tr><td>un singur număr, text, orice altceva</td><td>Se repetă (ca în Excel)</td></tr>
+        </tbody>
+      </table>
+<pre><code class="language-js">grid.selectRange({ r: 0, c: 6 });
+grid.autofill({ r: 20, c: 6 });   // ca și cum ai trage pătrățelul până la rândul 21</code></pre>
+      <ul>
+        <li>Dublu-click pe pătrățel completează în jos cât ține coloana vecină (stânga, altfel dreapta), ca în Excel.</li>
+        <li>Un singur pas de undo; evenimentul <code>change</code> vine cu <code>source: 'autofill'</code>.</li>
+        <li>Valorile respinse de validare sau de celulele doar-citire sunt sărite și numărate în evenimentul <code>warning</code> (<code>fill-rejected</code>). Completarea peste celule unite e refuzată.</li>
+        <li>Cel mult 100.000 de celule o dată. Pătrățelul nu apare cu mai multe zone selectate, în timpul editării sau cu <code>readOnly</code>.</li>
+      </ul>
+    </section>
+
+    <section id="resize">
+      <h2>Lățimea coloanelor</h2>
+<pre><code class="language-js">grid.setColumnWidth(2, 180);          // sau setColumnWidths([2, 3], 180)
+grid.getColumnWidth(2);
+grid.autofitColumns([0, 1]);          // după conținut; fără argument: coloanele selectate
+grid.on('columnresize', ({ columns }) =&gt; save(columns.map(c =&gt; grid.getColumnWidth(c))));</code></pre>
+      <ul>
+        <li>Tragi marginea din dreapta a header-ului; o linie arată noua lățime în pixeli. Cu mai multe coloane întregi selectate, se schimbă toate odată.</li>
+        <li>Dublu-click pe margine potrivește lățimea după conținut. Măsoară cel mult 1.000 de rânduri (cele vizibile și un eșantion uniform), deci e rapid și la 1M rânduri.</li>
+        <li>Între 32 și 1.200 px (potrivirea automată, cel mult 600 px). Fiecare schimbare e un pas de undo.</li>
+        <li>Lățimile setate de utilizator nu se salvează singure: le salvezi din <code>columnresize</code> și le dai înapoi la pornire în <code>columns[i].width</code>.</li>
+      </ul>
+    </section>
+
+    <section id="structure">
+      <h2>Mutare, ascundere, înălțimea rândurilor</h2>
+<pre><code class="language-js">grid.moveColumns([2], 5);       // coloana 2 înaintea coloanei 5 (colCount = la final)
+grid.moveRows([10, 11], 0);     // rândurile 10–11 sus
+grid.hideRows([3, 4]); grid.showAllRows(); grid.hiddenRows;
+grid.setRowHeight(5, 60); grid.setRowHeights([1, 2], 40); grid.getRowHeight(5); grid.resetRowHeights();
+
+// salvare / refacere a aranjamentului
+const view = { columnOrder: grid.columnOrder, hiddenRows: grid.hiddenRows };
+new VirtualGrid(el, { data, columns, ...view });</code></pre>
+      <ul>
+        <li><b>Mutare:</b> selectezi coloane (sau rânduri) întregi din header, apoi tragi header-ul: o linie arată unde ajung, iar lângă margine tabelul face scroll singur. Merge și cu zone neadiacente (Ctrl+click) și peste liniile de înghețare. Un click fără tragere selectează doar acel header.</li>
+        <li>Datele nu se mută, doar ordinea (ca IndexMapper din Handsontable): formulele, filtrele, lățimile și sortarea rămân legate de coloanele lor. Mutarea rândurilor scoate indicatorul de sortare; undo îl pune la loc.</li>
+        <li><b>Ascundere:</b> click dreapta → <b>Ascunde rândurile</b> / <b>Arată rândurile ascunse</b>. Header-ul arată un semn unde lipsesc rânduri. Rândurile ascunse nu apar în căutare și export; filtrele le păstrează ascunse.</li>
+        <li><b>Înălțime:</b> tragi marginea de jos a numărului rândului (toate rândurile întregi selectate se schimbă odată); dublu-click revine la înălțimea din opțiuni. Între 16 și 600 px. Textul rămâne pe un rând (nu există încă înălțime automată după conținut).</li>
+        <li>Toate sunt pași de undo. Cu celule unite, mutarea și ascunderea rândurilor sunt refuzate (evenimentul <code>warning</code>).</li>
+      </ul>
+    </section>
+
+    <section id="comments">
+      <h2>Comentarii</h2>
+<pre><code class="language-js">new VirtualGrid(el, { …, cellComments: [{ row: 0, col: 5, text: 'Mărire aprobată în martie.' }] });
+
+grid.setComment(2, 3, 'Se mută la Cluj din iunie.');   // text gol = șterge
+grid.getComment(2, 3);
+grid.removeComment(2, 3);
+grid.openCommentEditor(2, 3);
+grid.comments;   // [{ row, col, physicalRow, physicalCol, text }]: le salvezi, apoi cellComments la pornire
+grid.on('comment', e =&gt; …);</code></pre>
+      <ul>
+        <li>Celulele cu comentariu au un triunghi roșu în colț; comentariul apare când ții mouse-ul pe celulă.</li>
+        <li>Click dreapta → <b>Adaugă comentariu</b> / <b>Editează comentariul</b> / <b>Șterge comentariul</b>, sau <kbd>Shift</kbd>+<kbd>F2</kbd> pe celula activă. În caseta de editare: <kbd>Ctrl</kbd>+<kbd>Enter</kbd> sau click în afară salvează, <kbd>Esc</kbd> renunță.</li>
+        <li>Comentariile sunt legate de date, nu de poziție: rămân pe rândul lor la sortare, filtrare și mutare. Fiecare schimbare e un pas de undo.</li>
+        <li>Nu se copiază cu Ctrl+C și nu intră în exportul CSV / Excel.</li>
+      </ul>
+    </section>
+
+    <section id="merged">
+      <h2>Celule unite</h2>
+<pre><code class="language-js">new VirtualGrid(el, {
+  data, columns,
+  frozen: { top: 2 },
+  mergeCells: [
+    { row: 0, col: 0, rowspan: 1, colspan: 7 },   // titlu peste 7 coloane
+    { row: 2, col: 0, rowspan: 3, colspan: 1 },   // „Nord” pe 3 rânduri
+  ],
+});
+
+grid.mergeCells();                        // zona selectată (sau mergeCells({ r0, r1, c0, c1 }))
+grid.unmergeCells();                      // unirile atinse de selecție
+grid.toggleMerge();                       // ce face Ctrl+M
+grid.getMergeAt(3, 0);                    // { r0, r1, c0, c1 } sau null
+grid.mergedCells;                         // [{ row, col, rowspan, colspan }] pe coloane vizibile
+grid.mergeCellsOption;                    // aceeași listă, pe coloane din date: o salvezi și o dai înapoi la pornire
+grid.on('merge', list =&gt; …);
+grid.on('warning', ({ code, message }) =&gt; toast(message));   // de ex. sortare refuzată</code></pre>
+      <ul>
+        <li>Utilizatorul unește din meniul contextual (<b>Unește celulele</b> / <b>Anulează unirea celulelor</b>) sau cu <kbd>Ctrl</kbd>+<kbd>M</kbd>. Ambele sunt pași de undo.</li>
+        <li>Ca în Excel, rămâne doar valoarea din stânga-sus; celelalte celule se golesc (undo le aduce înapoi). Selecția care atinge o unire se lărgește ca s-o cuprindă.</li>
+        <li>Click în unire selectează colțul ei; săgețile sar peste ea; editorul o acoperă toată. Lipirea nu scrie în celulele acoperite.</li>
+        <li>Inserarea de rânduri în unire o lungește; ștergerea o scurtează. Ascunderea unei coloane o îngustează (valoarea rămâne vizibilă chiar dacă e ascunsă coloana ei).</li>
+        <li>O unire tăiată de o linie de înghețare se desenează ca două piese; valoarea apare în piesa cu colțul ei.</li>
+        <li><b>Sortarea și filtrarea sunt refuzate cât timp există uniri</b> în zona care s-ar muta (evenimentul <code>warning</code> spune de ce). Unirile din rândurile înghețate nu blochează sortarea. Handsontable are aceeași limitare.</li>
+        <li>Cel mult 1.000 de rânduri pe unire: o unire e desenată mereu întreagă, deci rândurile ei stau în DOM cât timp se vede o parte din ea.</li>
+      </ul>
+      <div id="ex-merged" class="example" style="height:260px"></div>
+    </section>
+
+    <section id="states">
+      <h2>Încărcare și stare goală</h2>
+<pre><code class="language-js">grid.setLoading(true, { title: 'Se încarcă angajații', description: 'Durează câteva secunde.' });
+const rows = await fetch('/api/staff').then(r =&gt; r.json());
+grid.setData({ data: rows });
+grid.setLoading(false);
+
+new VirtualGrid(el, {
+  emptyState: reason =&gt; reason === 'filtered'
+    ? { title: 'Niciun rezultat', description: 'Schimbă căutarea ca să vezi rânduri.' }
+    : { title: 'Încă nu ai clienți', description: 'Adaugă primul client cu butonul de mai sus.' },
+});</code></pre>
+      <p>Overlay-ul blochează mouse-ul și tastatura și pune <code>aria-busy="true"</code>. Starea goală apare automat când nu există rânduri vizibile.</p>
+    </section>
+
+    <section id="formulas">
+      <h2>Formule</h2>
+<pre><code class="language-js">import { VirtualGrid, FormulaBar, formulas } from 'virtual-grid';
+
+const grid = new VirtualGrid(el, { data, columns, formulas });
+new FormulaBar(document.getElementById('bar'), grid);   // opțional, deasupra grid-ului</code></pre>
+      <ul>
+        <li>Orice celulă care începe cu <code>=</code> e o formulă: <code>=B2*C2</code>, <code>=SUM(D1:D5)</code>, <code>=IF(A1&gt;10;"mare";"mic")</code> (<code>,</code> sau <code>;</code> ca separator).</li>
+        <li><b>Referințele sunt pe coordonatele datelor</b> (ca Handsontable cu HyperFormula): A1 = prima coloană din date, primul rând din date. Sortarea, filtrarea și ascunderea nu schimbă rezultatul unei formule. Rândurile inserate primesc numere noi la final, deci nu intră automat în intervalele existente. O referință la un rând șters dă <code>#REF!</code>.</li>
+        <li>În editor, referințele sunt colorate, iar celulele lor sunt marcate în grid cu aceeași culoare. Click pe o celulă (sau drag peste un interval) după <code>=</code>, un operator, <code>(</code> sau <code>,</code> inserează referința.</li>
+        <li>Autocomplete pentru funcții (<kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Enter</kbd>/<kbd>Tab</kbd>) și ajutor cu semnătura și argumentul curent, în bară și în celulă.</li>
+        <li>Bara de formule: căsuța cu nume arată celula sau intervalul activ; scrii <code>B10</code> + <kbd>Enter</kbd> ca să sari acolo.</li>
+        <li>Erori: <code>#DIV/0!</code>, <code>#REF!</code>, <code>#NAME?</code>, <code>#VALUE!</code>, <code>#NUM!</code>, <code>#N/A</code>, <code>#CYCLE!</code> (referințe circulare), <code>#ERROR!</code> (sintaxă).</li>
+        <li>Motorul de formule merge și singur, inclusiv în Node: <code>formulas.evaluate('=SUM(A1:A3)', { getCell, getRange })</code>.</li>
+      </ul>
+      <div id="ex-formula-bar"></div>
+      <div id="ex-formulas" class="example" style="height:200px;border-top-left-radius:0;border-top-right-radius:0"></div>
+      <h3>Funcții disponibile</h3>
+      <div class="fn-list" id="fn-list"></div>
+    </section>
+
+    <section id="workbook">
+      <h2>Foi (Workbook)</h2>
+<pre><code class="language-js">import { Workbook, formulas } from 'virtual-grid';
+
+const wb = new Workbook(document.getElementById('book'), {
+  formulas,
+  sheets: [
+    { name: 'Comenzi', data: orders, columns: orderColumns },
+    { name: 'Prețuri', data: prices, columns: priceColumns, frozen: { top: 1 } },
+  ],
+  confirmDelete: name =&gt; confirm(`Ștergi „${name}”?`),
+});
+wb.grid;                 // grid-ul foii active
+wb.on('activate', ({ index, name, grid }) =&gt; …);
+wb.addSheet(); wb.renameSheet(1, 'Listă prețuri'); wb.duplicateSheet(0); wb.moveSheet(0, 2); wb.removeSheet(1);</code></pre>
+      <p>„Duplică” copiază datele, ordinea rândurilor (sortare, inserări, ștergeri) și celulele unite; alinierea, „doar citire” și coloanele ascunse nu se copiază.</p>
+      <p>Click pe tab schimbă foaia; dublu-click (sau <kbd>F2</kbd>) o redenumește; drag o mută (sau <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd>); <kbd>+</kbd> adaugă; <kbd>≡</kbd> arată lista; <kbd>▾</kbd> are Redenumește / Duplică / Mută / Șterge. Fiecare foaie are propriul grid, deci își păstrează selecția, scroll-ul, sortarea, filtrul și istoricul de undo. Formulele nu pot face referire la alte foi.</p>
+    </section>
+
+    <section id="unsaved">
+      <h2>Modificări nesalvate (refresh, Back, închiderea paginii)</h2>
+<pre><code class="language-js">import { VirtualGrid, UnsavedChangesGuard } from 'virtual-grid';
+
+const grid = new VirtualGrid(el, { data, columns });
+const guard = new UnsavedChangesGuard(grid, {            // sau un Workbook
+  save: async () =&gt; {                                   // ce face „Salvează”
+    await fetch('/api/comenzi/123', { method: 'PUT', body: JSON.stringify(grid.getData()) });
+  },                                                    // după succes: grid.markSaved()
+  draftKey: 'comenzi-123',                               // ciorna din localStorage (per document)
+  draftVersion: comanda.updatedAt,                       // ciornele pentru altă versiune sunt ignorate
+});
+await guard.restoreDraft();                              // „Ai modificări nesalvate de data trecută…”
+
+// butonul tău „Salvează”
+saveButton.onclick = () =&gt; guard.save();
+
+// router (React Router, Vue Router, Angular): înainte de a schimba pagina
+if (!(await guard.confirmLeave())) return false;         // „Salvează / Nu salva / Rămâi pe pagină”
+guard.protectLinks();                                     // sau: toate link-urile din pagină întreabă
+
+grid.isDirty;  grid.markSaved();  grid.on('dirty', d =&gt; …);</code></pre>
+      <table class="ref">
+        <thead><tr><th>Situația</th><th>Ce vede utilizatorul</th></tr></thead>
+        <tbody>
+          <tr><td>Refresh (F5), închide tab-ul, scrie altă adresă, link către alt site</td><td>Dialogul <b>browserului</b> („Părăsești site-ul?”). Browserele nu permit text propriu sau un buton „Salvează” aici; de aceea există ciorna.</td></tr>
+          <tr><td>Revine pe pagină după refresh / crash</td><td>„Ai modificări nesalvate de data trecută (ora). Le recuperezi?” → <b>Recuperează</b> / <b>Renunță</b>.</td></tr>
+          <tr><td>Link în aplicație, schimbare de pagină în router</td><td>Dialogul propriu: <b>Salvează</b> / <b>Nu salva</b> / <b>Rămâi pe pagină</b>. Dacă salvarea eșuează, rămâne pe pagină.</td></tr>
+          <tr><td>Butonul Back, într-o pagină fără router</td><td>Cu <code>trapBackButton: true</code>: același dialog propriu (guard-ul adaugă o intrare în istoricul browserului cât timp e nesalvat). Într-un SPA, folosește garda router-ului.</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><b>Ce înseamnă „nesalvat”:</b> orice schimbare de date (valori, rânduri inserate / șterse, celule unite, comentarii). Sortarea, filtrele, lățimile și mutarea coloanelor sunt doar de vizualizare. Undo până la starea salvată = curat din nou.</li>
+        <li><b>Ciorna</b> se scrie la ~1 s după fiecare modificare și la închiderea paginii: celulele schimbate, comentariile, unirile și, dacă s-au inserat / șters rânduri, ordinea lor. Se șterge singură după salvare. Dacă nu încape în localStorage (≈5 MB), apare un avertisment în consolă.</li>
+        <li>Ciorna e pe calculatorul utilizatorului, necriptată: nu pune <code>draftKey</code> pe date sensibile pe calculatoare comune. Folosește un <code>draftKey</code> per document și per utilizator.</li>
+        <li>La un <code>Workbook</code>: și adăugarea / ștergerea / redenumirea foilor contează ca nesalvat; ciorna acoperă foile existente la pornire.</li>
+      </ul>
+    </section>
+
+    <section id="audit">
+      <h2>Istoric modificări (cine a schimbat ce)</h2>
+<pre><code class="language-js">import { AuditLog, AuditPanel } from 'virtual-grid';
+
+const audit = new AuditLog(grid, {                       // sau un Workbook (intrările au numele foii)
+  user: { id: currentUser.id, name: currentUser.name },
+  onRecord: entry =&gt; fetch('/api/audit', { method: 'POST', body: JSON.stringify(entry) }),
+  entries: await fetch('/api/audit?doc=123').then(r =&gt; r.json()),   // istoricul vechi, de la server
+});
+new AuditPanel(document.getElementById('istoric'), audit, grid);
+
+audit.cellHistory(grid.physicalRow(4), grid.physicalColumn(2));   // ce s-a întâmplat cu o celulă
+audit.setUser(altUtilizator);
+downloadBlob(new Blob([toCSV(audit.toRows())]), 'istoric.csv');</code></pre>
+      <p>O intrare: <code>{ id, at, user: { id, name }, sheet, kind, source, label, changes: [{ physicalRow, physicalCol, column, field, before, after }], changeCount, rows }</code>. <code>field</code> e <code>'value'</code> sau <code>'comment'</code>; <code>label</code> e textul din istoricul de undo („editare B3”, „paste 12 celule”, „inserare 2 rânduri”, „undo: …”).</p>
+      <ul>
+        <li>Se înregistrează schimbările de date (editări, paste, Delete, completare, rânduri, uniri, comentarii, undo / redo, import de foi). Cu <code>includeView: true</code>, și sortarea, filtrele, lățimile.</li>
+        <li>Click dreapta pe o celulă → <b>Istoricul celulei…</b>: cine a schimbat-o, când, din ce în ce. În <code>AuditPanel</code>, click pe o intrare selectează celula.</li>
+        <li>Rândurile și coloanele sunt reținute prin indicele din date, deci istoricul rămâne corect după sortare, filtrare sau mutare.</li>
+        <li>Se păstrează cel mult 1.000 de celule pe intrare (<code>changeCount</code> spune câte au fost) și 5.000 de intrări (<code>maxEntries</code>).</li>
+      </ul>
+      <div class="warn"><b>Un jurnal ținut în browser nu e o dovadă</b>: oricine poate modifica pagina sau trimite alt nume de utilizator. Pentru un audit de încredere, serverul salvează modificările cu utilizatorul din <b>sesiunea</b> lui (nu cu <code>user</code> venit din pagină) și ora serverului. <code>AuditLog</code> spune serverului <i>ce</i> s-a schimbat și arată istoricul în pagină.</div>
+    </section>
+
+    <section id="import">
+      <h2>Import Excel / CSV</h2>
+<pre><code class="language-js">// &lt;input type="file" accept=".xlsx,.csv"&gt; sau drag &amp; drop
+input.onchange = async () =&gt; {
+  const info = await grid.importData(input.files[0]);    // înlocuiește datele grid-ului
+  // info: { kind, sheet, sheets, rows, cols, headerRows, formulasKept, formulasAsValues }
+};
+await grid.importData(file, { sheet: 'Vânzări', headers: true, formulas: false });
+await workbook.importFile(file);                          // toate foile din .xlsx, ca foi noi
+await workbook.importFile(file, { replace: true });       // înlocuiește foile existente
+
+// doar citirea, fără grid (de ex. ca să validezi înainte):
+import { readSpreadsheet, readXLSX, parseCSV } from 'virtual-grid';
+const { sheets } = await readSpreadsheet(file);</code></pre>
+      <ul>
+        <li><b>.xlsx</b> (Excel 2007+, LibreOffice, Google Sheets): valori, texte cu diacritice, date (devin coloane de tip dată), valori logice, erori, celule unite, lățimi, rânduri / coloane înghețate, rânduri și coloane ascunse. Citirea e făcută de librărie, fără dependențe.</li>
+        <li><b>Antetul:</b> cu <code>headers: 'auto'</code>, primul rând devine titlurile coloanelor dacă arată ca un antet (texte, cu numere sau date dedesubt). Tipul fiecărei coloane se deduce din valori.</li>
+        <li><b>Formule:</b> se păstrează cele pe care le știe motorul (referințele se mută cu un rând când antetul devine titlu); cele cu funcții necunoscute sau referințe la alte foi se importă ca rezultatul calculat de Excel (<code>formulasAsValues</code> spune câte).</li>
+        <li><b>.csv</b>: separatorul (<code>,</code> <code>;</code> tab <code>|</code>) se detectează singur, cu ghilimele și rânduri noi în celule; numerele devin numere.</li>
+        <li>Nu se citesc: formatarea (culori, fonturi, borduri), comentariile Excel, graficele, validările, numele definite. Fișierele vechi <b>.xls</b> nu sunt suportate (se salvează ca .xlsx). Limită: 5 milioane de celule.</li>
+        <li>Datele importate sunt considerate „salvate” (punct de plecare curat); evenimentul <code>import</code> anunță ce s-a încărcat.</li>
+      </ul>
+    </section>
+
+    <section id="api">
+      <h2>Metode</h2>
+      <table class="ref">
+        <thead><tr><th>Metodă</th><th>Descriere</th></tr></thead>
+        <tbody>
+          <tr><td><code>setData(options)</code></td><td>Date / coloane / înălțimi / înghețare noi (resetează ordinea și istoricul).</td></tr>
+          <tr><td><code>render()</code></td><td>Redesenare completă (rar necesară: grid-ul reacționează singur la resize).</td></tr>
+          <tr><td><code>destroy()</code></td><td>Scoate DOM-ul și toți listenerii.</td></tr>
+          <tr><td><code>getDataAt(r, c)</code> · <code>getDisplayAt</code> · <code>getEditTextAt</code></td><td>Valoarea / textul afișat / textul din editor.</td></tr>
+          <tr><td><code>setDataAt(r, c, text, source?)</code></td><td>Scrie cu validare, undo și eveniment.</td></tr>
+          <tr><td><code>getData(range?)</code> · <code>getRangeValues(range, mode)</code></td><td>Matrice de valori.</td></tr>
+          <tr><td><code>rowCount</code> · <code>colCount</code> · <code>totalRowCount</code></td><td>Rânduri vizibile / coloane vizibile / toate rândurile.</td></tr>
+          <tr><td><code>physicalRow(r)</code> · <code>visualRow(p)</code> · <code>physicalColumn(c)</code> · <code>visualColumn(pc)</code></td><td>Conversie poziție vizuală ↔ index în date.</td></tr>
+          <tr><td><code>columnDef(c)</code> · <code>store</code></td><td>Definiția coloanei / sursa de date.</td></tr>
+          <tr><td><code>selectRange(a, b?)</code> · <code>addRange</code> · <code>deselect()</code> · <code>selection</code> · <code>ranges</code></td><td>Selecție.</td></tr>
+          <tr><td><code>scrollToRow(r)</code> · <code>scrollCellIntoView(r, c)</code> · <code>focus()</code></td><td>Navigare.</td></tr>
+          <tr><td><code>openEditor(mode?, text?)</code> · <code>commitEditor(move?)</code> · <code>cancelEditor()</code> · <code>editing</code></td><td>Editare din cod.</td></tr>
+          <tr><td><code>clearSelection()</code> · <code>pasteMatrix(matrix)</code></td><td>Golire / lipire din cod.</td></tr>
+          <tr><td><code>insertRows(at, count)</code> · <code>removeRows(rows?)</code></td><td>Rânduri (fără argument: rândurile selectate).</td></tr>
+          <tr><td><code>sortColumns(list)</code> · <code>addSortColumn(c, dir)</code></td><td>Sortare după mai multe coloane.</td></tr>
+          <tr><td><code>getComment(r, c)</code> · <code>setComment(r, c, text)</code> · <code>removeComment(r, c)</code> · <code>openCommentEditor(r, c)</code> · <code>comments</code></td><td>Comentarii (pas de undo).</td></tr>
+          <tr><td><code>sortColumn(c, dir)</code> · <code>sortState</code></td><td>Sortare (Promise; <code>false</code> dacă e refuzată din cauza unirilor).</td></tr>
+          <tr><td><code>setFilter(fn, { columns })</code></td><td>Filtrare (<code>false</code> dacă e refuzată din cauza unirilor).</td></tr>
+          <tr><td><code>hideColumns(cols)</code> · <code>showAllColumns()</code> · <code>hiddenColumns</code></td><td>Coloane ascunse.</td></tr>
+          <tr><td><code>setFrozen({ top, bottom, start, end })</code> · <code>frozen</code></td><td>Înghețare.</td></tr>
+          <tr><td><code>mergeCells(range?)</code> · <code>unmergeCells(range?)</code> · <code>toggleMerge()</code> · <code>getMergeAt(r, c)</code> · <code>mergedCells</code> · <code>mergeCellsOption</code></td><td>Celule unite.</td></tr>
+          <tr><td><code>setColumnFilter(c, spec)</code> · <code>clearColumnFilter(c)</code> · <code>clearFilters()</code> · <code>getColumnFilter(c)</code> · <code>columnFilters</code> · <code>columnValues(c)</code> · <code>openFilterPanel(c)</code></td><td>Filtre pe coloane (Promise unde schimbă rândurile).</td></tr>
+          <tr><td><code>search(text, opts)</code> · <code>searchNext(back?)</code> · <code>searchState</code> · <code>clearSearch()</code></td><td>Căutare.</td></tr>
+          <tr><td><code>exportData(opts)</code> · <code>downloadData(filename, opts)</code> · <code>exportSheet(opts)</code></td><td>Export CSV / TSV / XLSX.</td></tr>
+          <tr><td><code>moveColumns(cols, to)</code> · <code>moveRows(rows, to)</code> · <code>columnOrder</code></td><td>Mutare (pas de undo).</td></tr>
+          <tr><td><code>hideRows(rows)</code> · <code>showAllRows()</code> · <code>hiddenRows</code></td><td>Rânduri ascunse.</td></tr>
+          <tr><td><code>getRowHeight(r)</code> · <code>setRowHeight(r, px)</code> · <code>setRowHeights(rows, px)</code> · <code>resetRowHeights(rows?)</code></td><td>Înălțimea rândurilor.</td></tr>
+          <tr><td><code>isDirty</code> · <code>markSaved()</code> · <code>getDraft()</code> · <code>applyDraft(d)</code></td><td>Modificări nesalvate și ciornă.</td></tr>
+          <tr><td><code>importData(file, opts)</code></td><td>Import .xlsx / .csv (Promise).</td></tr>
+          <tr><td><code>addContextMenuItems(fn)</code></td><td>Opțiuni proprii în meniul contextual; comanda vine în evenimentul <code>command</code>.</td></tr>
+          <tr><td><code>autofill(cell)</code></td><td>Completare automată din zona activă spre celulă.</td></tr>
+          <tr><td><code>getColumnWidth(c)</code> · <code>setColumnWidth(c, px)</code> · <code>setColumnWidths(cols, px)</code> · <code>autofitColumns(cols?)</code></td><td>Lățimea coloanelor.</td></tr>
+          <tr><td><code>physicalRowOrder</code></td><td>Ordinea rândurilor, pentru opțiunea <code>rowOrder</code>.</td></tr>
+          <tr><td><code>setLoading(on, { title, description })</code> · <code>isLoading</code></td><td>Overlay de încărcare.</td></tr>
+          <tr><td><code>undo()</code> · <code>redo()</code> · <code>history</code></td><td>Istoric.</td></tr>
+          <tr><td><code>runCommand(id)</code> · <code>openContextMenu(x, y)</code> · <code>openColumnMenu(c)</code></td><td>Meniuri.</td></tr>
+          <tr><td><code>on(event, fn)</code> → <code>off</code> · <code>off(event, fn)</code></td><td>Evenimente.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="events">
+      <h2>Evenimente</h2>
+      <table class="ref">
+        <thead><tr><th>Eveniment</th><th>Payload</th><th>Când</th></tr></thead>
+        <tbody>
+          <tr><td><code>change</code></td><td><code>{ changes: [{ row, col, physicalRow, physicalCol, before, after }], source }</code></td><td>După orice modificare de valori. <code>source</code>: <code>edit | paste | clear | cut | autofill | merge | api | undo | redo</code>. Ce salvezi pe server.</td></tr>
+          <tr><td><code>select</code></td><td><code>{ active, range } | null</code></td><td>Selecția s-a schimbat.</td></tr>
+          <tr><td><code>comment</code></td><td><code>{ row, col, physicalRow, physicalCol, text } | null</code></td><td>Comentariu adăugat / schimbat / șters (null la undo).</td></tr>
+          <tr><td><code>sort</code></td><td><code>{ column, physicalColumn, dir, columns } | null</code></td><td>După sortare (și undo-ul ei).</td></tr>
+          <tr><td><code>filter</code></td><td><code>{ rows, total, columns }</code></td><td>După <code>setFilter</code> sau orice filtru pe coloană.</td></tr>
+          <tr><td><code>search</code></td><td><code>searchState | null</code></td><td>Rezultatele sau rezultatul curent s-au schimbat.</td></tr>
+          <tr><td><code>searchrequest</code></td><td><code>{}</code></td><td><kbd>Ctrl</kbd>+<kbd>F</kbd> în grid (doar dacă cineva ascultă; <code>SearchBar</code> o face).</td></tr>
+          <tr><td><code>columns</code></td><td>lista coloanelor ascunse</td><td>Ascundere / arătare.</td></tr>
+          <tr><td><code>rows</code></td><td><code>{ inserted } | { removed } | { hidden }</code></td><td>Inserare / ștergere din meniu, ascundere / arătare.</td></tr>
+          <tr><td><code>columnmove</code> · <code>rowmove</code></td><td><code>{ columns, order }</code> · <code>{ rows }</code></td><td>Coloane / rânduri mutate (și la undo).</td></tr>
+          <tr><td><code>rowresize</code></td><td><code>{ rows }</code></td><td>Înălțimea unor rânduri s-a schimbat.</td></tr>
+          <tr><td><code>freeze</code></td><td><code>{ top, bottom, start, end }</code></td><td>Înghețarea s-a schimbat.</td></tr>
+          <tr><td><code>merge</code></td><td>lista <code>mergedCells</code></td><td>Unire, anulare, sau undo/redo care le schimbă.</td></tr>
+          <tr><td><code>dirty</code></td><td><code>boolean</code></td><td>Grid-ul a devenit nesalvat / salvat.</td></tr>
+          <tr><td><code>action</code></td><td><code>{ kind, label, source, undo, data, changes, rows }</code></td><td>Orice pas din istoricul de undo, și undo / redo (sursa pentru <code>AuditLog</code>).</td></tr>
+          <tr><td><code>import</code></td><td><code>{ kind, sheet, rows, cols, … }</code></td><td>După <code>importData</code>.</td></tr>
+          <tr><td><code>command</code></td><td><code>{ id, row, col }</code></td><td>O opțiune proprie din meniul contextual.</td></tr>
+          <tr><td><code>columnresize</code></td><td><code>{ columns }</code></td><td>Lățimea unor coloane s-a schimbat (tragere, potrivire, din cod, undo).</td></tr>
+          <tr><td><code>warning</code></td><td><code>{ code, message }</code></td><td>O acțiune a fost refuzată sau parțială (<code>merged-sort</code>, <code>merged-filter</code>, <code>merge-refused</code>, <code>merged-fill</code>, <code>merged-move</code>, <code>merged-hide</code>, <code>fill-too-big</code>, <code>fill-rejected</code>). <code>message</code> e gata de arătat utilizatorului.</td></tr>
+          <tr><td><code>history</code></td><td><code>{ undoSize, redoSize, … }</code></td><td>Istoricul s-a schimbat (pentru butoane Undo/Redo).</td></tr>
+          <tr><td><code>editor</code> · <code>editorinput</code></td><td><code>{ r, c, mode } | null</code> · <code>{ text, caret, refs }</code></td><td>Editorul s-a deschis / închis · s-a tastat în el.</td></tr>
+        </tbody>
+      </table>
+      <p>Pentru afișarea de stări sunt și proprietățile <code>grid.onSelect</code> și <code>grid.onDraw</code> (un singur callback fiecare).</p>
+    </section>
+
+    <section id="keys">
+      <h2>Scurtături</h2>
+      <table class="ref">
+        <thead><tr><th>Taste</th><th>Acțiune</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> · <kbd>Shift</kbd>+săgeți</td><td>Mută / extinde selecția</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+săgeți · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+săgeți</td><td>Salt / extindere până la margine</td></tr>
+          <tr><td><kbd>PageUp</kbd>/<kbd>PageDown</kbd> · <kbd>Home</kbd>/<kbd>End</kbd> · <kbd>Ctrl</kbd>+<kbd>Home</kbd>/<kbd>End</kbd></td><td>Pagină / început și sfârșit de rând / colțurile tabelului</td></tr>
+          <tr><td><kbd>Tab</kbd> · <kbd>Shift</kbd>+<kbd>Tab</kbd> · <kbd>Enter</kbd></td><td>Următoarea celulă / precedenta / editare</td></tr>
+          <tr><td><kbd>F2</kbd> · orice caracter</td><td>Editare completă / editare rapidă</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Anulează editarea; restrânge selecția și scoate marcajul de copy</td></tr>
+          <tr><td><kbd>Delete</kbd> · <kbd>Backspace</kbd></td><td>Golește selecția</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Selectează tot</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd></td><td>Copiază / taie / lipește</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr>
+          <tr><td>În lista dropdown: <kbd>↑</kbd><kbd>↓</kbd> · <kbd>Enter</kbd>/<kbd>Tab</kbd> · <kbd>Esc</kbd></td><td>Alege · pune opțiunea · renunță</td></tr>
+          <tr><td>Dublu-click pe pătrățelul de completare · pe marginea header-ului de coloană · de rând</td><td>Completează în jos cât coloana vecină · potrivește lățimea · înălțimea implicită</td></tr>
+          <tr><td>Trage un header selectat</td><td>Mută coloanele / rândurile selectate</td></tr>
+          <tr><td><kbd>Shift</kbd>+<kbd>F2</kbd></td><td>Adaugă / editează comentariul celulei active</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Căutare (cu <code>SearchBar</code>)</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Unește celulele selectate / anulează unirea</td></tr>
+          <tr><td>tasta Meniu · <kbd>Shift</kbd>+<kbd>F10</kbd></td><td>Meniul contextual</td></tr>
+          <tr><td>În meniu: <kbd>↑</kbd><kbd>↓</kbd> <kbd>→</kbd> <kbd>←</kbd> <kbd>Enter</kbd> <kbd>Esc</kbd></td><td>Navigare, submeniu, execută, închide</td></tr>
+          <tr><td>În editor: <kbd>Alt</kbd>+<kbd>Enter</kbd></td><td>Rând nou în celulă</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="limits">
+      <h2>Limite și performanță</h2>
+      <table class="ref">
+        <thead><tr><th>Ce</th><th>Limită</th><th>De ce</th></tr></thead>
+        <tbody>
+          <tr><td>Delete / copy / paste / aliniere / doar citire</td><td>100.000 de celule</td><td>Fiecare celulă e scrisă individual; peste prag operația e refuzată și explicată.</td></tr>
+          <tr><td>Export</td><td>2.000.000 de celule</td><td>Un .xlsx de 200M celule ar avea gigabytes.</td></tr>
+          <tr><td>Lista de valori din filtru</td><td>20.000 de valori distincte, 500 afișate</td><td>Restul se găsesc cu căutarea din panou.</td></tr>
+          <tr><td>Completare automată</td><td>100.000 de celule</td><td>Ca la paste.</td></tr>
+          <tr><td>Celule unite</td><td>1.000 de rânduri pe unire, 10.000 de uniri</td><td>O unire vizibilă e randată întreagă.</td></tr>
+          <tr><td>Inserare din meniu</td><td>1.000 de rânduri o dată</td><td>Protecție la selecții de coloane întregi.</td></tr>
+          <tr><td>Istoric</td><td>100 de pași</td><td>Sortarea ține câte o copie a ordinii (4 MB la 1M rânduri).</td></tr>
+          <tr><td>Înălțimea totală</td><td>~33M px în Chrome, ~17,9M px în Firefox</td><td>Limita browserelor pentru un element. 1M × 24 px = 24M px: în Firefox, finalul nu e accesibil.</td></tr>
+        </tbody>
+      </table>
+      <p>Măsurat în demo: 1M rânduri, scroll la ~0,1 ms pe cadru; din 150 de cadre de scroll, 140 nu ating DOM-ul. Cache-ul de poziții pentru 1M rânduri cu înălțimi diferite se construiește în ~15 ms. Sortarea a 1M rânduri durează ~1 s.</p>
+      <div class="warn">Pentru cea mai bună performanță: <code>rowHeights</code> fix, fără <code>format</code> ca funcție scumpă, și ascultă <code>change</code> în loc să citești tot tabelul.</div>
+    </section>
+
+    <section id="architecture">
+      <h2>Arhitectură</h2>
+      <p>Tehnicile sunt cele din Walkontable (motorul de randare din Handsontable). Analiza completă e în <code>WALKONTABLE.md</code>.</p>
+      <ul>
+        <li><b>Spacer + bandă:</b> un element cât tot tabelul face scroll-ul nativ; doar banda vizibilă e un <code>&lt;table&gt;</code> real.</li>
+        <li><b>Cache de poziții</b> (<code>position-cache.js</code>): uniform O(1), sparse sau prefix-sum în <code>Float64Array</code> + căutare binară.</li>
+        <li><b>16 panouri:</b> header-e, rânduri înghețate sus/jos, coloane înghețate la început/sfârșit și zona cu scroll. Panourile se mișcă doar prin <code>transform</code>.</li>
+        <li><b>Noduri refolosite:</b> la scroll, numărul de <code>&lt;tr&gt;</code>/<code>&lt;td&gt;</code> nu se schimbă; rândurile sunt rotite, iar celulele se repictează doar dacă arată alte date.</li>
+        <li><b>Index map</b> (<code>index-map.js</code>): poziție vizuală → index în date, ca IndexMapper din Handsontable. Datele nu se mută niciodată.</li>
+        <li><b>Store</b> (<code>data.js</code>): sursa de date, adresată pe indici fizici; tipurile de coloane fac parsarea și formatarea.</li>
+        <li><b>Modul pur, testabil:</b> selecția, editarea, clipboard-ul, istoricul, meniurile și formulele sunt funcții fără DOM, testate în Node (<code>npm test</code>).</li>
+      </ul>
+<pre><code>virtual-grid/
+  index.js              punctul de intrare
+  src/virtual-grid.js   clasa VirtualGrid (panouri, input, editare, clipboard, undo, meniuri)
+  src/virtual-grid.css  stilurile (variabile --vg-*)
+  src/formula.js        motorul de formule (fără DOM)
+  src/formula-bar.js    bara de formule + autocomplete + ajutor
+  src/workbook.js       foi + bara de taburi
+  src/data.js           stores, coloane, tipuri
+  src/index-map.js      vizual ↔ fizic
+  src/position-cache.js pixeli ↔ indici
+  src/merge.js          celule unite (index pe rânduri, lărgire, mutări)
+  src/autofill.js       completare automată (direcție, serii)
+  src/filters.js        condițiile filtrelor + lista de valori (pur)
+  src/filter-panel.js   panoul de filtrare
+  src/search-bar.js     bara de căutare
+  src/export.js         CSV + XLSX (zip „stored”, fără dependențe)
+  src/import.js         citire XLSX (unzip + XML) și CSV
+  src/import-grid.js    foaia citită → opțiunile grid-ului (antet, tipuri, formule)
+  src/unsaved.js        UnsavedChangesGuard (dialog, ciornă, Back)
+  src/audit.js          AuditLog + AuditPanel
+  src/dialog.js         dialog modal pe &lt;dialog&gt;
+  src/choices.js        dropdown / autocomplete (filtrare fără diacritice)
+  src/selection.js · editing.js · clipboard.js · history.js · menu.js · dom.js
+  test/                 core, data, formula, merge, fill, filters, export (npm test)
+  demo/                 pagina demo
+  docs/                 această pagină</code></pre>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+  import { VirtualGrid, FormulaBar, formulas } from '../index.js';
+
+  // Exemplul din „Pornire rapidă”
+  new VirtualGrid(document.getElementById('ex-quick'), {
+    data: [
+      ['Ana', 'Popescu', 'Vânzări', '2021-03-14', 52000],
+      ['Ion', 'Marin', 'Design', '2019-11-02', 61000],
+      ['Maria', 'Ionescu', 'Inginerie', '2023-06-20', 74000],
+      ['Radu', 'Stan', 'Suport', '2020-01-09', 43000],
+    ],
+    columns: [
+      { title: 'Prenume' }, { title: 'Nume' }, { title: 'Departament', width: 140 },
+      { title: 'Angajat din', type: 'date', width: 130 },
+      { title: 'Salariu', type: 'numeric', width: 130, format: { style: 'currency', currency: 'RON', maximumFractionDigits: 0 } },
+    ],
+    locale: 'ro-RO',
+  });
+
+  // Exemplul de înghețare
+  const months = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Noi', 'Dec'];
+  const regions = ['Nord', 'Sud', 'Est', 'Vest', 'Centru', 'București', 'Cluj', 'Iași', 'Timiș', 'Constanța', 'Brașov', 'Sibiu', 'Bihor', 'Dolj', 'Argeș'];
+  const sales = regions.map((r, i) => [r, ...months.map((_, m) => 1000 + ((i * 37 + m * 53) % 90) * 25), `=SUM(B${i + 2}:M${i + 2})`]);
+
+  sales.unshift(['Total', ...months.map((_, m) => `=SUM(${String.fromCharCode(66 + m)}2:${String.fromCharCode(66 + m)}${regions.length + 1})`), `=SUM(N2:N${regions.length + 1})`]);
+  new VirtualGrid(document.getElementById('ex-frozen'), {
+    data: sales,
+    columns: [{ title: 'Regiune', width: 120 }, ...months.map(m => ({ title: m, type: 'numeric', width: 80 })), { title: 'An', type: 'numeric', width: 100 }],
+    frozen: { top: 1, start: 1, end: 1 },
+    formulas,
+    locale: 'ro-RO',
+  });
+
+  // Exemplul de celule unite
+  const q = [['Raport trimestrial', '', '', '', ''], ['Echipă', 'Persoană', 'T1', 'T2', 'Total']];
+  [['Vânzări', ['Ana', 'Ion', 'Maria']], ['Suport', ['Radu', 'Elena']]].forEach(([team, people]) => people.forEach((p, i) => {
+    const r = q.length + 1;
+
+    q.push([i === 0 ? team : '', p, 40 + q.length * 7, 55 + q.length * 3, `=C${r}+D${r}`]);
+  }));
+  new VirtualGrid(document.getElementById('ex-merged'), {
+    data: q,
+    columns: [{ title: 'A', width: 110 }, { title: 'B', width: 120 }, ...['C', 'D', 'E'].map(title => ({ title, type: 'numeric', width: 90 }))],
+    mergeCells: [{ row: 0, col: 0, rowspan: 1, colspan: 5 }, { row: 2, col: 0, rowspan: 3, colspan: 1 }, { row: 5, col: 0, rowspan: 2, colspan: 1 }],
+    frozen: { top: 2 },
+    formulas,
+    locale: 'ro-RO',
+  });
+
+  // Exemplul de formule
+  const plans = new VirtualGrid(document.getElementById('ex-formulas'), {
+    data: [['Starter', 140, 9, '=B1*C1'], ['Team', 85, 19, '=B2*C2'], ['Business', 42, 39, '=B3*C3'], ['Total', '=SUM(B1:B3)', '', '=SUM(D1:D3)']],
+    columns: [{ title: 'Plan', width: 200 }, { title: 'Locuri', type: 'numeric' }, { title: 'Preț', type: 'numeric', format: { style: 'currency', currency: 'USD' } }, { title: 'Venit', type: 'numeric', width: 160, format: { style: 'currency', currency: 'USD' } }],
+    formulas,
+    locale: 'en-US',
+  });
+
+  new FormulaBar(document.getElementById('ex-formula-bar'), plans);
+  document.getElementById('ex-formula-bar').style.maxWidth = '860px';
+
+  // Lista funcțiilor, generată din motor (mereu la zi)
+  document.getElementById('fn-list').innerHTML = Object.entries(formulas.FUNCTIONS)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, f]) => `<div><b>${f.signature.replace(/</g, '&lt;')}</b><span>${f.description}</span></div>`)
+    .join('');
+</script>
+</body>
+</html>

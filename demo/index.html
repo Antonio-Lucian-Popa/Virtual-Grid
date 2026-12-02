@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>VirtualGrid Demo</title>
+<link rel="stylesheet" href="../src/virtual-grid.css">
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc; --accent: #2f6fdb;
+    --hint-bg: #f3f3f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161615; --panel: #1f1f1d; --text: #ecebe6; --muted: #9a9993; --line: #34332f; --accent: #6b9cf0; --hint-bg: #22221f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  header.page { margin-bottom: 24px; }
+  header.page h1 { font-size: 24px; margin: 0 0 4px; }
+  header.page p { margin: 0; color: var(--muted); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  nav.toc a { color: var(--accent); text-decoration: none; font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+  section { margin: 40px 0; }
+  section h2 { font-size: 20px; margin: 0 0 4px; }
+  section > p.sub { color: var(--muted); margin: 0 0 12px; max-width: 760px; }
+  .hint { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; margin: 0 0 10px; background: var(--hint-bg);
+    border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; font-size: 13px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  select, input, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  .grid { height: 420px; border: 1px solid var(--line); border-radius: 8px; }
+  .grid.tall { height: 520px; }
+  .layout { display: grid; grid-template-columns: 1fr 270px; gap: 16px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .stats { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-variant-numeric: tabular-nums; align-self: start; font-size: 13px; }
+  .stats h3 { font-size: 12px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .stats dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 0 0 12px; }
+  .stats dt { color: var(--muted); } .stats dd { margin: 0; text-align: right; }
+  .status { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+  .grid.drop-target { outline: 3px dashed #2f6fdb; outline-offset: -3px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="page">
+    <h1>VirtualGrid: demo</h1>
+    <p>Fiecare secțiune arată o funcționalitate a librăriei. Documentația: <a href="../docs/index.html">docs</a>.</p>
+    <nav class="toc">
+      <a href="#perf">1M rânduri</a><a href="#columns">Meniul coloanei</a><a href="#loading">Încărcare</a>
+      <a href="#empty">Stare goală</a><a href="#frozen">Rânduri și coloane înghețate</a>
+      <a href="#save">Salvare, istoric, import</a><a href="#filters">Filtre, căutare, export</a><a href="#lists">Liste, completare, lățimi</a><a href="#merged">Celule unite</a><a href="#formulas">Formule</a><a href="#sheets">Foi (sheets)</a>
+    </nav>
+  </header>
+
+  <section id="perf">
+    <h2>1.000.000 de rânduri × 200 de coloane</h2>
+    <p class="sub">Doar banda vizibilă e în DOM. Încearcă selecția (click, drag, Shift, Ctrl+click), editarea (dublu-click sau tastează), copy/paste, Ctrl+Z, click dreapta.</p>
+    <div class="row">
+      <label>Înălțimi rânduri
+        <select id="perf-mode">
+          <option value="uniform">uniforme → uniform O(1)</option>
+          <option value="sparse">câteva excepții → sparse</option>
+          <option value="variable">arbitrare → prefix-sum</option>
+        </select>
+      </label>
+      <label>Sari la rândul <input id="perf-goto" type="number" min="1" value="500000" style="width:120px"></label>
+      <button id="perf-go">Sari</button>
+      <button id="perf-undo" disabled>↶ Undo</button>
+      <button id="perf-redo" disabled>↷ Redo</button>
+    </div>
+    <div class="layout">
+      <div id="perf-grid" class="grid tall"></div>
+      <aside class="stats">
+        <h3>Selecție</h3>
+        <dl>
+          <dt>Celula activă</dt><dd id="s-active">–</dd>
+          <dt>Zone / celule</dt><dd id="s-count">–</dd>
+          <dt>Valoare</dt><dd id="s-value">–</dd>
+          <dt>Editor</dt><dd id="s-editor">închis</dd>
+          <dt>Celule modificate</dt><dd id="s-edits">0</dd>
+          <dt>Istoric</dt><dd id="s-history">0 / 0</dd>
+        </dl>
+        <h3>Desenare</h3>
+        <dl>
+          <dt>Strategie cache</dt><dd id="s-strategy"></dd>
+          <dt>Bandă rânduri</dt><dd id="s-rows"></dd>
+          <dt>&lt;td&gt; în DOM</dt><dd id="s-tds"></dd>
+          <dt>Full / fast draws</dt><dd id="s-draws"></dd>
+          <dt>Rânduri reciclate</dt><dd id="s-recycled"></dd>
+          <dt>Ultimul draw</dt><dd id="s-ms"></dd>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section id="columns">
+    <h2>Meniul coloanei: sortare, aliniere, ascundere, înghețare</h2>
+    <p class="sub">Butonul ⋮ din header (apare la hover) deschide meniul coloanei. Sortarea, ascunderea și alinierea se anulează cu Ctrl+Z.</p>
+    <div class="hint">↖ Deschide meniul unei coloane din butonul din header ca s-o sortezi, aliniezi, ascunzi sau îngheți.</div>
+    <div id="columns-grid" class="grid"></div>
+  </section>
+
+  <section id="loading">
+    <h2>Overlay de încărcare</h2>
+    <p class="sub">Cât timp datele se încarcă, grid-ul arată un overlay și blochează interacțiunea.</p>
+    <div class="hint">↖ Apasă „Încarcă toate rândurile”: grid-ul arată overlay-ul cele două secunde cât durează încărcarea simulată.</div>
+    <div class="row"><button id="load-btn">Încarcă toate rândurile</button><span class="status" id="load-status"></span></div>
+    <div id="loading-grid" class="grid"></div>
+  </section>
+
+  <section id="empty">
+    <h2>Stare goală</h2>
+    <p class="sub">Când nu există rânduri, grid-ul spune de ce și ce trebuie făcut, în loc să arate un cadru gol.</p>
+    <div class="hint">↖ Scrie un oraș în care nu lucrează nimeni (de exemplu Paris): grid-ul spune de ce e gol și ce aduce rândurile înapoi.</div>
+    <div class="row">
+      <label>Oraș <input id="city-filter" placeholder="de ex. London" style="width:240px"></label>
+      <span class="status" id="empty-status"></span>
+    </div>
+    <div id="empty-grid" class="grid"></div>
+  </section>
+
+  <section id="frozen">
+    <h2>Rânduri și coloane înghețate</h2>
+    <p class="sub">Rândul de sumar și primele două coloane stau pe loc sus și în stânga, salariul în dreapta. Trage o linie de înghețare ca s-o muți, sau folosește meniurile.</p>
+    <div class="hint">↖ Derulează: coloanele înghețate și rândul de sumar stau pe loc. Trage o linie de înghețare ca s-o muți.</div>
+    <div id="frozen-grid" class="grid"></div>
+  </section>
+
+  <section id="save">
+    <h2>Salvare, istoric modificări, import Excel</h2>
+    <p class="sub">Grid-ul știe când are modificări nesalvate: la refresh sau la închiderea paginii browserul întreabă, iar o ciornă rămâne în localStorage și poate fi recuperată. Fiecare modificare intră în istoric cu utilizatorul și ora. Un fișier .xlsx sau .csv se încarcă din buton sau trăgându-l peste tabel.</p>
+    <div class="hint">↖ Modifică o celulă și apasă F5: browserul întreabă; după refresh apare „Recuperezi modificările?”. Schimbă utilizatorul, modifică din nou și uită-te în istoric. Click dreapta → „Istoricul celulei”. Trage un .xlsx peste tabel.</div>
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="flex-direction:row;align-items:center;gap:6px">Utilizator
+        <select id="audit-user"><option value="ana">Ana Popescu</option><option value="ion">Ion Marin</option></select></label>
+      <button id="save-btn">Salvează</button>
+      <span class="status" id="save-status"></span>
+      <span style="flex:1"></span>
+      <button id="import-btn">Importă .xlsx / .csv</button><input type="file" id="import-file" accept=".xlsx,.csv,.tsv,.txt" hidden>
+      <button id="audit-csv">Istoricul ca CSV</button>
+    </div>
+    <div style="display:flex;gap:12px;height:340px">
+      <div id="save-grid" class="grid" style="flex:1;height:100%;min-width:0"></div>
+      <div id="audit-panel" style="width:320px;height:100%"></div>
+    </div>
+  </section>
+
+  <section id="filters">
+    <h2>Filtre, căutare, export</h2>
+    <p class="sub">5.000 de angajați. Meniul ⋮ al unei coloane → „Filtrează…” deschide condițiile și lista de valori. Bara de căutare evidențiază celulele găsite. Exportul ia ce vezi: rândurile filtrate, în ordinea sortată.</p>
+    <div class="hint">↖ Filtrează „Oraș” la două orașe și „Salariu” mai mare de 100.000, caută un nume cu Ctrl+F, apoi descarcă rezultatul ca Excel. Selectează o coloană din header și trage-o ca s-o muți; click dreapta → „Ascunde rândul”; trage marginea de jos a unui număr de rând ca să-l faci mai înalt. Din ⋮ al altei coloane, „Apoi după această coloană” adaugă o a doua sortare. Celulele cu triunghi roșu au comentarii (Shift+F2 adaugă unul).</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <div id="search-bar" style="flex:1;min-width:420px"></div>
+      <button id="export-csv">CSV</button><button id="export-xlsx">Excel (.xlsx)</button><button id="clear-filters">Șterge filtrele</button>
+    </div>
+    <div class="row"><span class="status" id="filters-status"></span></div>
+    <div id="filters-grid" class="grid" style="height:340px"></div>
+  </section>
+
+  <section id="lists">
+    <h2>Liste, completare automată, lățimea coloanelor</h2>
+    <p class="sub">„Status” și „Responsabil” sunt dropdown (doar valori din listă), „Oraș” e autocomplete cu sugestii venite asincron, ca de la un server. Pătrățelul din colțul selecției completează în jos sau în lateral; marginea header-ului schimbă lățimea.</p>
+    <div class="hint">↖ Selectează „Sarcina 1” și trage pătrățelul albastru în jos: apar „Sarcina 2”, „Sarcina 3”… Click pe ▾ deschide lista; dublu-click pe marginea unui header potrivește lățimea.</div>
+    <div class="row"><span class="status" id="lists-status"></span></div>
+    <div id="lists-grid" class="grid" style="height:300px"></div>
+  </section>
+
+  <section id="merged">
+    <h2>Celule unite</h2>
+    <p class="sub">Un raport grupat pe regiuni: titlul, antetele de trimestru și regiunile sunt celule unite. Selecția, săgețile și editorul tratează o unire ca pe o singură celulă.</p>
+    <div class="hint">↖ Selectează câteva celule și apasă Ctrl+M (sau click dreapta → Unește celulele). Ctrl+M pe o unire o desface; Ctrl+Z anulează.</div>
+    <div class="row"><span class="status" id="merge-status"></span></div>
+    <div id="merged-grid" class="grid" style="height:330px"></div>
+  </section>
+
+  <section id="formulas">
+    <h2>Formule</h2>
+    <p class="sub">Bară de formule și editor în celulă cu referințe colorate, alegerea celulelor și intervalelor cu click, autocomplete și ajutor pentru funcții.</p>
+    <div class="hint">↖ Tastează = într-o celulă, apoi dă click pe celule sau trage peste un interval ca să le adaugi în formulă.</div>
+    <div id="formula-bar"></div>
+    <div id="formula-grid" class="grid" style="height:260px;border-radius:0 0 8px 8px"></div>
+  </section>
+
+  <section id="sheets">
+    <h2>Foi (sheets)</h2>
+    <p class="sub">O bară de taburi sub grid care schimbă foile unui workbook. Poți adăuga, redenumi, duplica, reordona și șterge foi.</p>
+    <div class="hint">↖ Dă click pe un tab ca să schimbi foaia; dublu-click ca s-o redenumești, trage-l ca să-l muți, sau apasă + ca să adaugi o foaie.</div>
+    <div id="workbook" style="height:330px"></div>
+  </section>
+</main>
+
+<script type="module">
+  import { VirtualGrid } from '../src/virtual-grid.js';
+  import { FormulaBar } from '../src/formula-bar.js';
+  import { Workbook } from '../src/workbook.js';
+  import { SearchBar } from '../src/search-bar.js';
+  import { UnsavedChangesGuard } from '../src/unsaved.js';
+  import { AuditLog, AuditPanel } from '../src/audit.js';
+  import { toCSV } from '../src/export.js';
+  import { downloadBlob } from '../src/virtual-grid.js';
+  import * as formulas from '../src/formula.js';
+  import { columnLetters } from '../src/data.js';
+  import { describeSpec } from '../src/filters.js';
+  import { staff, STAFF_COLUMNS, staffWide, WIDE_COLUMNS } from './data.js';
+
+  const $ = id => document.getElementById(id);
+  const fmt = n => n.toLocaleString('ro-RO');
+  window.grids = {};
+
+  // ---------------------------------------------------------------- 1M rânduri
+  const rowHeights = mode => (mode === 'uniform' ? 24
+    : mode === 'sparse' ? { base: 24, exceptions: p => (p % 50 === 0 ? 48 : undefined) }
+      : p => 22 + ((p * 7919) % 4) * 10);
+  const perfData = {
+    rows: 1_000_000,
+    value: (r, c) => (c === 0 ? `Item ${r + 1}` : ((r + 1) * 9301 + (c + 1) * 49297) % 233280),
+  };
+  const perfColumns = {
+    count: 200,
+    title: c => columnLetters(c),
+    width: c => 70 + ((c * 2654435761) % 5) * 15,
+    type: c => (c === 0 ? 'text' : 'numeric'),
+  };
+  const perf = new VirtualGrid($('perf-grid'), {
+    data: perfData, columns: perfColumns, rowHeights: rowHeights('uniform'), locale: 'ro-RO', formulas,
+  });
+
+  window.grids.perf = perf;
+  perf.onDraw = (g) => {
+    const s = g.stats;
+
+    $('s-strategy').textContent = g.rowCache.name;
+    $('s-rows').textContent = `${fmt(g.rowBand.start + 1)}–${fmt(g.rowBand.end + 1)}`;
+    $('s-tds').textContent = fmt(g.domCellCount);
+    $('s-draws').textContent = `${fmt(s.fullDraws)} / ${fmt(s.fastDraws)}`;
+    $('s-recycled').textContent = fmt(s.rowsRecycled);
+    $('s-ms').textContent = `${s.lastDrawMs.toFixed(2)} ms`;
+  };
+  perf.onSelect = (g) => {
+    const sel = g.selection;
+    const ed = g.editing;
+    const h = g.history;
+
+    $('s-active').textContent = sel ? `${g.columnDef(sel.active.c).title}${sel.active.r + 1}` : '–';
+    $('s-count').textContent = sel ? `${g.ranges.length} / ${fmt(sel ? (sel.range.r1 - sel.range.r0 + 1) * (sel.range.c1 - sel.range.c0 + 1) : 0)}` : '–';
+    $('s-value').textContent = sel ? g.getDisplayAt(sel.active.r, sel.active.c) : '–';
+    $('s-editor').textContent = ed ? ed.mode : 'închis';
+    $('s-edits').textContent = fmt(g.store.editCount ?? 0);
+    $('s-history').textContent = `${h.undoSize} / ${h.redoSize}`;
+    $('perf-undo').disabled = h.undoSize === 0;
+    $('perf-redo').disabled = h.redoSize === 0;
+    $('perf-undo').title = h.nextUndo ? `Anulează „${h.nextUndo}”` : '';
+  };
+  perf.render();
+  $('perf-mode').addEventListener('change', e => perf.setData({ data: { ...perfData }, rowHeights: rowHeights(e.target.value) }));
+  $('perf-go').addEventListener('click', () => perf.scrollToRow(Math.max(0, +$('perf-goto').value - 1)));
+  $('perf-undo').addEventListener('click', () => perf.undo());
+  $('perf-redo').addEventListener('click', () => perf.redo());
+
+  // ---------------------------------------------------------------- meniul coloanei
+  window.grids.columns = new VirtualGrid($('columns-grid'), { data: staff(200), columns: STAFF_COLUMNS, locale: 'ro-RO' });
+
+  // ---------------------------------------------------------------- încărcare
+  const all = staff(200);
+  const loadingGrid = new VirtualGrid($('loading-grid'), { data: all.slice(0, 20), columns: STAFF_COLUMNS, locale: 'ro-RO' });
+
+  window.grids.loading = loadingGrid;
+  const loadStatus = () => { $('load-status').textContent = `${loadingGrid.rowCount} rânduri în grid.`; };
+
+  loadStatus();
+  $('load-btn').addEventListener('click', () => {
+    $('load-btn').disabled = true;
+    loadingGrid.setLoading(true, { title: 'Se încarcă lista de angajați', description: 'Se aduc 200 de persoane. Durează cam două secunde.' });
+    setTimeout(() => {
+      loadingGrid.setData({ data: staff(200) });
+      loadingGrid.setLoading(false);
+      loadStatus();
+      $('load-btn').disabled = false;
+    }, 2000);
+  });
+
+  // ---------------------------------------------------------------- stare goală + filtru
+  const emptyGrid = new VirtualGrid($('empty-grid'), {
+    data: staff(200),
+    columns: STAFF_COLUMNS,
+    locale: 'ro-RO',
+    emptyState: reason => (reason === 'filtered'
+      ? { title: 'Nu lucrează nimeni într-un oraș care să se potrivească', description: 'Schimbă textul din căsuța Oraș sau șterge-l ca să vezi din nou angajații.' }
+      : { title: 'Nu există angajați', description: 'Adaugă un rând ca să începi lista.' }),
+  });
+
+  window.grids.empty = emptyGrid;
+  const emptyStatus = () => { $('empty-status').textContent = `${emptyGrid.rowCount} din ${emptyGrid.totalRowCount} rânduri`; };
+
+  emptyStatus();
+  $('city-filter').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLocaleLowerCase('ro-RO');
+
+    emptyGrid.setFilter(q ? get => String(get(3)).toLocaleLowerCase('ro-RO').includes(q) : null, { columns: [3] });
+    emptyStatus();
+  });
+
+  // ---------------------------------------------------------------- formule
+  const usd = { style: 'currency', currency: 'USD', minimumFractionDigits: 2 };
+  const plans = new VirtualGrid($('formula-grid'), {
+    data: [
+      ['Starter', 140, 9, '=B1*C1'],
+      ['Team', 85, 19, '=B2*C2'],
+      ['Business', 42, 39, '=B3*C3'],
+      ['Enterprise', 12, 89, '=B4*C4'],
+      ['Education', 60, 4.5, '=B5*C5'],
+      ['Total', '=SUM(B1:B5)', '', '=SUM(D1:D5)'],
+    ],
+    columns: [
+      { title: 'Plan', width: 260 },
+      { title: 'Locuri', type: 'numeric', width: 160 },
+      { title: 'Preț / loc', type: 'numeric', width: 180, format: usd },
+      { title: 'Venit', type: 'numeric', width: 220, format: usd },
+    ],
+    locale: 'en-US',
+    formulas,
+  });
+
+  window.grids.formulas = plans;
+  window.formulaBar = new FormulaBar($('formula-bar'), plans);
+  plans.selectRange({ r: 1, c: 3 });
+
+  // ---------------------------------------------------------------- foi
+  window.workbook = new Workbook($('workbook'), {
+    locale: 'en-US',
+    formulas,
+    sheets: [
+      {
+        name: 'Comenzi',
+        data: [
+          ['SO-10001', 'Pinecrest Hotel', 'Laptop stand', 10, 54, '=D1*E1'],
+          ['SO-10002', 'Driftwood Cafe', 'Whiteboard', 5, 159, '=D2*E2'],
+          ['SO-10003', 'Alder & Finch', 'Office chair', 21, 219, '=D3*E3'],
+          ['SO-10004', 'Orchard Clinic', 'Standing desk', 25, 489, '=D4*E4'],
+          ['SO-10005', 'Granite Works', 'Desk lamp', 9, 42, '=D5*E5'],
+        ],
+        columns: [
+          { title: 'Comandă', width: 110 }, { title: 'Client', width: 170 }, { title: 'Produs', width: 150 },
+          { title: 'Unități', type: 'numeric', width: 90 },
+          { title: 'Preț', type: 'numeric', width: 110, format: usd },
+          { title: 'Total', type: 'numeric', width: 130, format: usd },
+        ],
+      },
+      {
+        name: 'Prețuri',
+        data: [['Laptop stand', 54], ['Desk lamp', 42], ['Monitor arm', 89.5], ['Office chair', 219], ['Cable tray', 18.75]],
+        columns: [{ title: 'Produs', width: 320 }, { title: 'Preț unitar', type: 'numeric', width: 200, format: usd }],
+      },
+    ],
+  });
+
+  // ---------------------------------------------------------------- înghețare
+  const wide = staffWide(200);
+  // Rândul de sumar e un rând normal cu formule, înghețat sus.
+  wide.unshift(['Sumar', '=COUNTA(B2:B201)&" oameni"', '', '', '=ROUND(AVERAGE(E2:E201),1)', '', '', '', '', '=AVERAGE(J2:J201)']);
+  window.grids.frozen = new VirtualGrid($('frozen-grid'), {
+    data: wide, columns: WIDE_COLUMNS, locale: 'ro-RO', formulas, frozen: { top: 1, start: 2, end: 1 },
+  });
+
+  // ---------------------------------------------------------------- salvare, istoric, import
+  const USERS = { ana: { id: 'ana', name: 'Ana Popescu' }, ion: { id: 'ion', name: 'Ion Marin' } };
+  const saveGrid = new VirtualGrid($('save-grid'), { data: staff(40), columns: STAFF_COLUMNS, locale: 'ro-RO', formulas });
+  const audit = new AuditLog(saveGrid, { user: USERS.ana });
+  const guard = new UnsavedChangesGuard(saveGrid, {
+    draftKey: 'demo-salvare',
+    // „Serverul”: aici doar așteptăm. Într-o aplicație: await fetch('/api/…', { method: 'PUT', body }).
+    save: () => new Promise(resolve => setTimeout(() => resolve(true), 600)),
+  });
+  const saveStatus = (msg) => {
+    $('save-status').textContent = msg ?? (saveGrid.isDirty ? '● Modificări nesalvate' : '✓ Toate modificările sunt salvate');
+    $('save-status').style.color = saveGrid.isDirty ? '#c27c0e' : '';
+  };
+
+  new AuditPanel($('audit-panel'), audit, saveGrid);
+  saveGrid.on('dirty', () => saveStatus());
+  saveGrid.on('import', i => saveStatus(`Importat: ${i.sheet ?? 'CSV'} · ${fmt(i.rows)} rânduri × ${i.cols} coloane${i.formulasKept ? ` · ${i.formulasKept} formule` : ''}${i.formulasAsValues ? ` · ${i.formulasAsValues} formule ca valori` : ''}`));
+  $('audit-user').onchange = e => audit.setUser(USERS[e.target.value]);
+  $('save-btn').onclick = async () => {
+    saveStatus('Se salvează…');
+    await guard.save();
+    saveStatus();
+  };
+  const importFile = async (file) => {
+    try {
+      // Înainte de a înlocui datele: cere confirmarea dacă există modificări nesalvate.
+      if (await guard.confirmLeave()) {
+        await saveGrid.importData(file);
+      }
+    } catch (err) {
+      saveStatus(`⚠ ${err.message}`);
+    }
+  };
+
+  $('import-btn').onclick = () => $('import-file').click();
+  $('import-file').onchange = (e) => {
+    if (e.target.files[0]) {
+      importFile(e.target.files[0]);
+    }
+    e.target.value = '';
+  };
+  // Drag & drop direct peste tabel.
+  $('save-grid').addEventListener('dragover', (e) => {
+    e.preventDefault();
+    $('save-grid').classList.add('drop-target');
+  });
+  $('save-grid').addEventListener('dragleave', () => $('save-grid').classList.remove('drop-target'));
+  $('save-grid').addEventListener('drop', (e) => {
+    e.preventDefault();
+    $('save-grid').classList.remove('drop-target');
+    if (e.dataTransfer.files[0]) {
+      importFile(e.dataTransfer.files[0]);
+    }
+  });
+  $('audit-csv').onclick = () => downloadBlob(new Blob([toCSV(audit.toRows())], { type: 'text/csv' }), 'istoric.csv');
+  saveStatus();
+  window.grids.save = saveGrid;
+  window.audit = audit;
+  window.guard = guard;
+  guard.restoreDraft().then(restored => restored && saveStatus('Modificările de data trecută au fost recuperate (încă nesalvate).'));
+
+  // ---------------------------------------------------------------- filtre, căutare, export
+  const filtersGrid = new VirtualGrid($('filters-grid'), {
+    data: staff(5000), columns: STAFF_COLUMNS, locale: 'ro-RO', frozen: { start: 2 },
+    cellComments: [
+      { row: 0, col: 5, text: 'Mărire aprobată în martie.' },
+      { row: 2, col: 3, text: 'Se mută la Cluj din iunie.' },
+    ],
+  });
+  const filtersStatus = (msg) => {
+    const f = filtersGrid.columnFilters;
+    const desc = f.map(x => `${filtersGrid.columnDef(x.column).title}: ${describeSpec(x.spec)}`).join(' · ');
+
+    $('filters-status').textContent = msg ?? `${fmt(filtersGrid.rowCount)} din ${fmt(filtersGrid.totalRowCount)} rânduri${desc ? ` · ${desc}` : ''}`;
+  };
+
+  new SearchBar($('search-bar'), filtersGrid);
+  filtersGrid.on('filter', () => filtersStatus());
+  filtersGrid.on('warning', w => filtersStatus(`⚠ ${w.message}`));
+  filtersStatus();
+  $('clear-filters').onclick = () => filtersGrid.clearFilters();
+  $('export-csv').onclick = () => filtersGrid.downloadData('angajati.csv');
+  $('export-xlsx').onclick = () => filtersGrid.downloadData('angajati.xlsx');
+  window.grids.filters = filtersGrid;
+
+  // ---------------------------------------------------------------- liste, completare, lățimi
+  const CITIES = ['Alba Iulia', 'Arad', 'Bacău', 'Baia Mare', 'Brașov', 'Brăila', 'București', 'Buzău', 'Cluj-Napoca', 'Constanța',
+    'Craiova', 'Deva', 'Galați', 'Iași', 'Oradea', 'Pitești', 'Ploiești', 'Satu Mare', 'Sibiu', 'Suceava', 'Târgu Mureș', 'Timișoara'];
+  // Ca un API de căutare: răspunde după 300 ms cu orașele care conțin textul.
+  const searchCities = query => new Promise(resolve => setTimeout(() => {
+    const q = query.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+    resolve(CITIES.filter(c => c.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(q)));
+  }, 300));
+  const listsGrid = new VirtualGrid($('lists-grid'), {
+    data: [
+      ['Sarcina 1', 'În lucru', 'Ana', 'Cluj-Napoca', '2026-12-07', 6, '=F1*120'],
+      ['', 'De făcut', 'Ion', 'Iași', '', 4, ''],
+      ['', 'De făcut', 'Maria', '', '', 10, ''],
+      ['', 'Gata', 'Radu', 'Timișoara', '', 3, ''],
+      ['', '', '', '', '', 8, ''],
+      ['', '', '', '', '', 5, ''],
+    ],
+    columns: [
+      { title: 'Sarcină', width: 120 },
+      { title: 'Status', type: 'dropdown', source: ['De făcut', 'În lucru', 'Blocat', 'Gata'], width: 110 },
+      { title: 'Responsabil', type: 'dropdown', source: ['Ana', 'Ion', 'Maria', 'Radu', 'Elena'], width: 120 },
+      { title: 'Oraș', type: 'autocomplete', source: searchCities, width: 130 },
+      { title: 'Termen', type: 'date', width: 120 },
+      { title: 'Ore', type: 'numeric', width: 70 },
+      { title: 'Cost (lei)', type: 'numeric', width: 100 },
+    ],
+    locale: 'ro-RO',
+    formulas,
+  });
+  const listsStatus = (msg) => {
+    $('lists-status').textContent = msg ?? `Pas de undo: ${listsGrid.history.nextUndo ?? '—'}`;
+  };
+
+  listsGrid.on('history', () => listsStatus());
+  listsGrid.on('warning', w => listsStatus(`⚠ ${w.message}`));
+  listsGrid.on('columnresize', ({ columns }) => listsStatus(`Lățime: ${columns.map(c => `${listsGrid.columnDef(c).title} ${listsGrid.getColumnWidth(c)} px`).join(', ')}`));
+  listsStatus();
+  window.grids.lists = listsGrid;
+
+  // ---------------------------------------------------------------- celule unite
+  // Raport de vânzări: rândurile 0–1 sunt antete (înghețate), regiunile sunt unite pe verticală.
+  const regions = [['Nord', ['Cluj', 'Oradea', 'Baia Mare']], ['Sud', ['București', 'Craiova']], ['Est', ['Iași', 'Suceava', 'Bacău', 'Galați']], ['Vest', ['Timișoara', 'Arad']]];
+  const report = [
+    ['Vânzări 2026 (mii lei)', '', '', '', '', '', ''],
+    ['Regiune', 'Oraș', 'T1', 'T2', 'T3', 'T4', 'Total'],
+  ];
+  const reportMerges = [{ row: 0, col: 0, rowspan: 1, colspan: 7 }];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return 80 + (seed % 170); };
+
+  for (const [region, cities] of regions) {
+    reportMerges.push({ row: report.length, col: 0, rowspan: cities.length, colspan: 1 });
+    cities.forEach((city, i) => {
+      const r = report.length + 1;
+
+      report.push([i === 0 ? region : '', city, rnd(), rnd(), rnd(), rnd(), `=SUM(C${r}:F${r})`]);
+    });
+  }
+  const mergedGrid = new VirtualGrid($('merged-grid'), {
+    data: report,
+    columns: [
+      { title: 'A', width: 110 }, { title: 'B', width: 120 },
+      ...['C', 'D', 'E', 'F', 'G'].map(title => ({ title, type: 'numeric', width: 80 })),
+    ],
+    locale: 'ro-RO', formulas, frozen: { top: 2 }, mergeCells: reportMerges,
+  });
+  const mergeStatus = (warning) => {
+    const sel = mergedGrid.selection;
+    const m = sel && mergedGrid.getMergeAt(sel.active.r, sel.active.c);
+    const here = m ? `Celula activă e o unire de ${m.r1 - m.r0 + 1}×${m.c1 - m.c0 + 1}.` : '';
+
+    $('merge-status').textContent = warning ?? `${mergedGrid.mergedCells.length} uniri. ${here}`;
+  };
+
+  mergedGrid.on('merge', () => mergeStatus());
+  mergedGrid.on('select', () => mergeStatus());
+  mergedGrid.on('warning', w => mergeStatus(`⚠ ${w.message}`));
+  mergeStatus();
+  window.grids.merged = mergedGrid;
+</script>
+</body>
+</html>

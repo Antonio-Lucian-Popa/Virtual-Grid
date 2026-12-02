@@ -1,0 +1,20 @@
+{
+  "name": "virtual-grid",
+  "version": "0.1.0",
+  "description": "Grid virtualizat fără dependențe (1M+ rânduri): selecție, editare, clipboard, undo, meniuri, sortare, panouri înghețate, formule, foi.",
+  "type": "module",
+  "main": "./index.js",
+  "module": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./formula": "./src/formula.js",
+    "./style.css": "./src/virtual-grid.css"
+  },
+  "files": ["index.js", "src/", "README.md"],
+  "sideEffects": ["*.css"],
+  "scripts": {
+    "test": "node test/core.test.mjs && node test/data.test.mjs && node test/formula.test.mjs && node test/merge.test.mjs && node test/fill.test.mjs && node test/filters.test.mjs && node test/export.test.mjs && node test/menu.test.mjs && node test/import.test.mjs && node test/import-grid.test.mjs",
+    "dev": "python3 -m http.server 8765 --bind 127.0.0.1"
+  },
+  "license": "UNLICENSED"
+}

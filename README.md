@@ -1,0 +1,92 @@
+# virtual-grid
+
+Grid de tip spreadsheet fără dependențe, construit după tehnicile din Handsontable / Walkontable (analiza: [../WALKONTABLE.md](../WALKONTABLE.md)).
+
+- **Documentație completă:** [docs/index.html](docs/index.html) (instalare, opțiuni, API, evenimente, scurtături, exemple live)
+- **Demo cu toate funcțiile:** [demo/index.html](demo/index.html)
+
+## Ce face
+
+| | |
+|---|---|
+| Virtualizare | 1.000.000 de rânduri × 200 de coloane; doar banda vizibilă e în DOM, nodurile sunt refolosite la scroll |
+| Date | array de array-uri, array de obiecte, generator `{ rows, value(r, c) }` sau store propriu `{ get, set }` |
+| Coloane | `text`, `numeric`, `date`, `checkbox`, `dropdown`, `autocomplete` (listă fixă sau sursă asincronă); `format` (Intl), `validator`, `readOnly`, `width`, `align` |
+| Lățimi | redimensionare din header (și pentru mai multe coloane odată), potrivire după conținut la dublu-click |
+| Comentarii | triunghi roșu, afișare la hover, editare din meniu sau Shift+F2, legate de date (rezistă la sortare) |
+| Modificări nesalvate | `isDirty` / `markSaved()`; `UnsavedChangesGuard`: dialogul browserului la refresh / închidere, dialog „Salvează / Nu salva / Rămâi” în aplicație, ciornă în localStorage recuperabilă după refresh |
+| Istoric (audit) | `AuditLog`: cine, când, ce celulă, din ce în ce (și undo / import); `AuditPanel` și „Istoricul celulei” în meniu |
+| Import | `.xlsx` (citit de librărie, fără dependențe) și `.csv` → `grid.importData(file)` sau `workbook.importFile(file)`: antet, tipuri, formule, date, celule unite, înghețare |
+| Aranjare | mutarea coloanelor și rândurilor prin tragerea header-ului, rânduri ascunse, înălțimea rândurilor din header |
+| Completare automată | pătrățelul din colțul selecției: serii de numere, date, „Item 1”, formule cu referințe mutate (`$` fix) |
+| Selecție | click, drag cu auto-scroll, Shift, Ctrl+click (zone multiple), header-e, tastatură completă |
+| Editare | mod complet / rapid, validare cu editor marcat roșu, celule doar-citire |
+| Clipboard | Ctrl+C/X/V compatibil cu Excel și Google Sheets (TSV + HTML), repetare pe selecție |
+| Undo / redo | un pas per acțiune (editare, paste, sortare, ascundere, rânduri, aliniere), 100 de pași |
+| Meniuri | click dreapta (rânduri, aliniere, doar citire, înghețare) și meniul coloanei ⋮ (sortare, aliniere, ascundere, înghețare) |
+| Sortare / filtrare | sortare după tip cu `Intl.Collator`, și după mai multe coloane (▲1 ▼2); filtre pe coloane (condiții + listă de valori, ca în Excel) și filtru cu predicat; coloane ascunse |
+| Căutare | `SearchBar` / `grid.search`: evidențiere, „3 din 120”, Ctrl+F, fără să blocheze pagina la 1M rânduri |
+| Export | CSV (BOM UTF-8) și .xlsx real, fără dependențe: antet, lățimi, înghețare, celule unite; tot workbook-ul ca un singur fișier |
+| Celule unite | opțiunea `mergeCells`, Ctrl+M și meniul contextual; selecția, săgețile, editorul și undo știu de uniri |
+| Panouri înghețate | rânduri sus/jos, coloane la început/sfârșit, linii de înghețare care se pot trage |
+| Stări | overlay de încărcare, stare goală cu mesaj („de ce e gol și ce faci”) |
+| Formule | 43 de funcții, referințe colorate, alegerea celulelor cu click, autocomplete, ajutor, bară de formule |
+| Foi | `Workbook` cu taburi: schimbare, redenumire, duplicare, reordonare prin tragere, ștergere |
+
+## Instalare rapidă
+
+```bash
+npm install ../cale/către/virtual-grid
+```
+
+```js
+import { VirtualGrid, FormulaBar, Workbook, formulas } from 'virtual-grid';
+import 'virtual-grid/style.css';
+
+const grid = new VirtualGrid(document.getElementById('grid'), {
+  data: rows,
+  columns: [{ title: 'Nume' }, { title: 'Salariu', type: 'numeric' }],
+  formulas,               // opțional
+  frozen: { top: 1 },     // opțional
+});
+grid.on('change', ({ changes }) => save(changes));
+```
+
+Alte variante (git, registru privat, fără npm) și integrarea cu React / Vue / Angular sunt în [documentație](docs/index.html#install).
+
+## Dezvoltare
+
+```bash
+npm test      # teste în Node: core, data, formula, merge, fill, filters, export, menu, import, import-grid
+npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
+```
+
+| Fișier | Rol |
+|---|---|
+| `index.js` | punctul de intrare (exporturile librăriei) |
+| `src/virtual-grid.js` | clasa `VirtualGrid`: 16 panouri, input, editare, clipboard, undo, meniuri, sortare, filtrare, înghețare |
+| `src/virtual-grid.css` | stilurile, cu variabile `--vg-*` și mod întunecat |
+| `src/formula.js` | motorul de formule (pur, merge și în Node) |
+| `src/formula-bar.js` | bara de formule + autocomplete + ajutor |
+| `src/workbook.js` | foi + bara de taburi |
+| `src/data.js` | stores, coloane, tipuri (parsare / formatare / sortare) |
+| `src/index-map.js` | poziție vizuală ↔ index în date |
+| `src/position-cache.js` | pixeli ↔ indici (uniform / sparse / prefix-sum) |
+| `src/filters.js`, `filter-panel.js` | filtre pe coloane: condiții, liste de valori (pur) și panoul lor |
+| `src/search-bar.js` | bara de căutare |
+| `src/export.js` | CSV și XLSX (zip scris de mână, fără dependențe) |
+| `src/import.js`, `import-grid.js` | citire .xlsx / .csv și maparea lor în opțiunile grid-ului |
+| `src/unsaved.js`, `dialog.js` | protecția modificărilor nesalvate și dialogul modal |
+| `src/audit.js` | istoricul modificărilor (AuditLog, AuditPanel) |
+| `src/autofill.js` | completare automată: direcția și seriile |
+| `src/choices.js` | dropdown / autocomplete: filtrare și potrivire fără diacritice |
+| `src/merge.js` | celule unite: index pe rânduri, lărgirea selecției, mutări la inserare / ștergere |
+| `src/selection.js`, `editing.js`, `clipboard.js`, `history.js`, `menu.js`, `dom.js` | piese pure și helperi DOM |
+
+## Limitări cunoscute
+
+- Cât timp există celule unite în zona care se mută, sortarea și filtrarea sunt refuzate (ca în Handsontable). O unire are cel mult 1.000 de rânduri.
+- Formulele lucrează pe coordonatele datelor (ca Handsontable + HyperFormula): sortarea / filtrarea nu le schimbă rezultatul, dar rândurile inserate nu intră automat în intervalele existente. Fără referințe între foi.
+- Operațiile pe celule (Delete, copy, paste, aliniere) sunt limitate la 100.000 de celule o dată.
+- Browserele limitează înălțimea unui element (~33M px Chrome, ~17,9M px Firefox).
+- Editarea rapidă pornește la `keydown`; tastaturile IME / mobile folosesc dublu-click, Enter sau F2.
