@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ro" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>virtual-grid: JavaScript simplu</title>
+  <link rel="icon" href="data:,">
+  <!-- Doar două fișiere, fără npm, fără bundler, fără module. -->
+  <link rel="stylesheet" href="../dist/virtual-grid.min.css">
+  <script src="../dist/virtual-grid.min.js" defer></script>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; color: #1d1d1b; background: #fafaf7; }
+    .row { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+    #status { color: #6b6b66; font-size: 13px; }
+    pre { background: #f0efe9; padding: 10px; border-radius: 6px; overflow: auto; max-height: 160px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>JavaScript simplu (fără React / Vue / Angular)</h1>
+  <p>Grid-ul de mai jos e creat doar din HTML: <code>data-virtual-grid</code> + datele într-un
+    <code>&lt;script type="application/json"&gt;</code> (exact ce produce <code>{{ date|json_script:"comenzi" }}</code> în Django).
+    La „Trimite”, datele ajung în câmpul ascuns <code>grid_data</code> al formularului.</p>
+
+  <!-- În Django: {{ config|json_script:"comenzi-config" }} -->
+  <script id="comenzi-config" type="application/json">
+    {
+      "columns": [
+        { "title": "Produs", "width": 180 },
+        { "title": "Cantitate", "type": "numeric", "width": 100 },
+        { "title": "Preț", "type": "numeric", "width": 100 },
+        { "title": "Total", "type": "numeric", "width": 110 },
+        { "title": "Livrare", "type": "date", "width": 130 },
+        { "title": "Status", "type": "dropdown", "source": ["Nou", "În lucru", "Livrat"], "width": 110 }
+      ],
+      "data": [
+        ["Laptop stand", 10, 54, "=B1*C1", "2026-12-10", "Nou"],
+        ["Monitor 27\"", 4, 1299, "=B2*C2", "2026-12-12", "În lucru"],
+        ["Tastatură", 25, 189, "=B3*C3", "", "Nou"]
+      ],
+      "locale": "ro-RO"
+    }
+  </script>
+
+  <form id="comanda" method="post" action="#trimis">
+    <!-- În Django: {% csrf_token %} -->
+    <div data-virtual-grid data-config="comenzi-config" data-formulas data-form-field="grid_data" data-height="220px"></div>
+    <div class="row">
+      <button type="submit">Trimite formularul</button>
+      <button type="button" id="save-fetch">Salvează cu fetch (doar modificările)</button>
+      <span id="status"></span>
+    </div>
+  </form>
+  <p>Ce primește serverul:</p>
+  <pre id="payload">(apasă un buton)</pre>
+
+  <script>
+    // Cod obișnuit, fără import: totul e în window.vg (și window.VirtualGrid).
+    document.addEventListener('vg:ready', function (e) {
+      var grid = e.detail.grid;
+      var status = document.getElementById('status');
+
+      // Nu pierzi munca la refresh / închiderea paginii; ciorna se recuperează după refresh.
+      var guard = new vg.UnsavedChangesGuard(grid, { draftKey: 'exemplu-plain' });
+
+      guard.restoreDraft();
+      grid.on('dirty', function (dirty) { status.textContent = dirty ? '● Modificări nesalvate' : ''; });
+
+      // Exemplul nu are server: arătăm ce s-ar trimite în loc să plecăm de pe pagină.
+      document.getElementById('comanda').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        document.getElementById('payload').textContent = 'POST grid_data = ' + ev.target.elements.grid_data.value;
+      });
+      document.getElementById('save-fetch').addEventListener('click', function () {
+        // Cu un server: vg.saveChanges(grid, '/comenzi/1/salveaza/').then(...)
+        document.getElementById('payload').textContent = 'POST JSON ' + JSON.stringify({ changes: grid.getChanges() }, null, 2);
+        grid.markSaved();
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,9 +1,10 @@
 # virtual-grid
 
-Grid de tip spreadsheet fără dependențe, construit după tehnicile din Handsontable / Walkontable (analiza: [../WALKONTABLE.md](../WALKONTABLE.md)).
+Grid de tip spreadsheet fără dependențe, construit după tehnicile din Handsontable / Walkontable .
 
 - **Documentație completă:** [docs/index.html](docs/index.html) (instalare, opțiuni, API, evenimente, scurtături, exemple live)
 - **Demo cu toate funcțiile:** [demo/index.html](demo/index.html)
+- **Exemple fără framework:** [examples/plain.html](examples/plain.html), [examples/django/](examples/django/)
 
 ## Ce face
 
@@ -52,12 +53,27 @@ const grid = new VirtualGrid(document.getElementById('grid'), {
 grid.on('change', ({ changes }) => save(changes));
 ```
 
+**Fără npm / bundler (Django, Laravel, PHP, HTML simplu):** pui `dist/virtual-grid.min.js` și `dist/virtual-grid.min.css` în fișierele statice:
+
+```html
+<link rel="stylesheet" href="/static/virtual-grid/virtual-grid.min.css">
+<script src="/static/virtual-grid/virtual-grid.min.js" defer></script>
+
+{{ config|json_script:"comenzi-config" }}
+<form method="post">{% csrf_token %}
+  <div data-virtual-grid data-config="comenzi-config" data-form-field="grid_data"></div>
+</form>
+```
+
+Exemple: [examples/plain.html](examples/plain.html) și un proiect Django care rulează, [examples/django/](examples/django/).
+
 Alte variante (git, registru privat, fără npm) și integrarea cu React / Vue / Angular sunt în [documentație](docs/index.html#install).
 
 ## Dezvoltare
 
 ```bash
 npm test      # teste în Node: core, data, formula, merge, fill, filters, export, menu, import, import-grid
+npm run build # dist/: un singur fișier JS (script clasic + modul ES) și CSS
 npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
 ```
 
@@ -78,6 +94,9 @@ npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
 | `src/import.js`, `import-grid.js` | citire .xlsx / .csv și maparea lor în opțiunile grid-ului |
 | `src/unsaved.js`, `dialog.js` | protecția modificărilor nesalvate și dialogul modal |
 | `src/audit.js` | istoricul modificărilor (AuditLog, AuditPanel) |
+| `src/integrations.js`, `src/global.js` | autoInit din atribute `data-*`, bindToForm, saveChanges (CSRF); intrarea pentru `<script src>` |
+| `dist/` | fișierele construite, pentru proiecte fără bundler |
+| `examples/` | `plain.html` (doar HTML) și `django/` (proiect care rulează) |
 | `src/autofill.js` | completare automată: direcția și seriile |
 | `src/choices.js` | dropdown / autocomplete: filtrare și potrivire fără diacritice |
 | `src/merge.js` | celule unite: index pe rânduri, lărgirea selecției, mutări la inserare / ștergere |

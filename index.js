@@ -35,3 +35,4 @@ export { UnsavedChangesGuard } from './src/unsaved.js';
 export { AuditLog, AuditPanel } from './src/audit.js';
 export { readXLSX, parseCSV, detectFormat, unzip } from './src/import.js';
 export { sheetToGrid } from './src/import-grid.js';
+export { autoInit, bindToForm, saveChanges, csrfToken, readJsonScript } from './src/integrations.js';

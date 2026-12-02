@@ -205,6 +205,8 @@ export class VirtualGrid {
   #stateSeq = 0;
   #touched = new Set(); // celulele scrise de la încărcare (`p:pc`), pentru ciorna din localStorage
   #structChanged = false; // rânduri inserate / șterse de la încărcare
+  #initialRows = 0; // câte rânduri aveau datele la încărcare (id-urile mai mari = rânduri noi)
+  #baseAlive = null; // rândurile existente la ultima salvare (null = toate cele de la încărcare)
   #menuExtensions = [];
   #commentUi = null; // { el, mode: 'view'|'edit', p, pc, timer }
   #frozen = { top: 0, bottom: 0, start: 0, end: 0 };
@@ -398,6 +400,8 @@ export class VirtualGrid {
     this.#savedState = 0;
     this.#touched = new Set();
     this.#structChanged = false;
+    this.#initialRows = this.#rowOrder.nextId;
+    this.#baseAlive = null;
     if (wasDirty) {
       queueMicrotask(() => this.#emit('dirty', false));
     }
@@ -2917,9 +2921,96 @@ export class VirtualGrid {
     return this.#dataState !== this.#savedState;
   }
 
+  /**
+   * Toate datele, pentru salvare pe server: TOATE rândurile (și cele filtrate / ascunse), fără
+   * cele șterse, în ordinea de pe ecran, și TOATE coloanele, în ordinea din date. Valorile sunt
+   * cele brute: formulele ca text („=B2*C2”), datele ca „YYYY-MM-DD”.
+   * Pentru coloane cu `data: 'cheie'` (obiecte), rândurile ies ca obiecte.
+   */
+  getSourceData() {
+    const keys = Array.from({ length: this.#columns.count }, (_, pc) => this.#columns.def(pc).data);
+    const asObjects = keys.some(k => typeof k === 'string');
+    const out = [];
+
+    for (let i = 0; i < this.#rowOrder.length; i++) {
+      const p = this.#rowOrder.get(i);
+
+      if (asObjects) {
+        const row = {};
+
+        keys.forEach((k, pc) => {
+          row[k ?? pc] = this.#rawAt(p, pc);
+        });
+        out.push(row);
+      } else {
+        out.push(keys.map((_, pc) => this.#rawAt(p, pc)));
+      }
+    }
+
+    return out;
+  }
+
+  /**
+   * Doar ce s-a schimbat de la încărcare / ultimul `markSaved()` (pentru un server care
+   * actualizează înregistrări):
+   *  - `updated`: celulele schimbate în rândurile care existau (`row` = indexul rândului în datele
+   *    primite la încărcare, adică id-ul lui fizic);
+   *  - `inserted`: rândurile noi, cu `id` (folosit apoi ca `row` în `updated`), poziția și valorile;
+   *  - `removed`: id-urile rândurilor șterse.
+   * `column` e cheia coloanei (`columns[i].data`) sau indexul ei.
+   */
+  getChanges() {
+    const alive = new Set();
+
+    for (let i = 0; i < this.#rowOrder.length; i++) {
+      alive.add(this.#rowOrder.get(i));
+    }
+    const inBase = p => (this.#baseAlive ? this.#baseAlive.has(p) : p < this.#initialRows);
+    const colKey = pc => this.#columns.def(pc).data ?? pc;
+    const updated = [];
+
+    for (const key of this.#touched) {
+      const [p, pc] = key.split(':').map(Number);
+
+      if (inBase(p) && alive.has(p)) {
+        updated.push({ row: p, column: colKey(pc), value: this.#rawAt(p, pc) });
+      }
+    }
+    const inserted = [];
+
+    for (let i = 0; i < this.#rowOrder.length; i++) {
+      const p = this.#rowOrder.get(i);
+
+      if (!inBase(p)) {
+        const values = {};
+
+        for (let pc = 0; pc < this.#columns.count; pc++) {
+          values[colKey(pc)] = this.#rawAt(p, pc);
+        }
+        inserted.push({ id: p, position: i, values });
+      }
+    }
+    const removed = [];
+    const base = this.#baseAlive ?? Array.from({ length: this.#initialRows }, (_, p) => p);
+
+    for (const p of base) {
+      if (!alive.has(p)) {
+        removed.push(p);
+      }
+    }
+
+    return { updated, inserted, removed };
+  }
+
   /** Spune grid-ului că datele curente sunt salvate (după ce serverul a confirmat). */
   markSaved() {
     this.#savedState = this.#dataState;
+    // De acum, getChanges() pornește de la starea salvată.
+    this.#touched = new Set();
+    this.#baseAlive = new Set();
+    for (let i = 0; i < this.#rowOrder.length; i++) {
+      this.#baseAlive.add(this.#rowOrder.get(i));
+    }
     this.#emit('dirty', false);
   }
 

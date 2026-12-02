@@ -6,15 +6,32 @@
   "main": "./index.js",
   "module": "./index.js",
   "exports": {
-    ".": "./index.js",
+    ".": {
+      "import": "./index.js",
+      "default": "./index.js"
+    },
     "./formula": "./src/formula.js",
-    "./style.css": "./src/virtual-grid.css"
+    "./style.css": "./src/virtual-grid.css",
+    "./dist/*": "./dist/*"
   },
-  "files": ["index.js", "src/", "README.md"],
-  "sideEffects": ["*.css"],
+  "files": [
+    "index.js",
+    "src/",
+    "dist/",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
-    "test": "node test/core.test.mjs && node test/data.test.mjs && node test/formula.test.mjs && node test/merge.test.mjs && node test/fill.test.mjs && node test/filters.test.mjs && node test/export.test.mjs && node test/menu.test.mjs && node test/import.test.mjs && node test/import-grid.test.mjs",
-    "dev": "python3 -m http.server 8765 --bind 127.0.0.1"
+    "test": "node test/core.test.mjs && node test/data.test.mjs && node test/formula.test.mjs && node test/merge.test.mjs && node test/fill.test.mjs && node test/filters.test.mjs && node test/export.test.mjs && node test/menu.test.mjs && node test/import.test.mjs && node test/import-grid.test.mjs && node test/dist.test.mjs",
+    "dev": "python3 -m http.server 8765 --bind 127.0.0.1",
+    "build": "node scripts/build.mjs"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "unpkg": "./dist/virtual-grid.min.js",
+  "jsdelivr": "./dist/virtual-grid.min.js"
 }

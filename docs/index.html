@@ -65,6 +65,7 @@
     <a href="#intro">Ce este</a>
     <a href="#install">Instalare</a>
     <a href="#quickstart">Pornire rapidă</a>
+    <a href="#plain">JavaScript simplu / Django</a>
     <a href="#frameworks">React, Vue, Angular</a>
     <a href="#choose">Ce folosesc când?</a>
     <h4>Configurare</h4>
@@ -122,14 +123,17 @@
       <h3>1. Din folderul local (cel mai simplu, în același monorepo sau pe același calculator)</h3>
 <pre><code class="language-bash">npm install ../cale/către/virtual-grid</code></pre>
       <p>npm creează un link către folder, deci modificările din librărie se văd imediat în proiect.</p>
-      <h3>2. Dintr-un repository git (pentru mai multe proiecte / echipe)</h3>
-      <p>Pune folderul <code>virtual-grid</code> într-un repository propriu (privat), apoi:</p>
-<pre><code class="language-bash">npm install git+ssh://git@github.com/ORGANIZATIA/virtual-grid.git#v0.1.0</code></pre>
+      <h3>2. Din repository-ul git</h3>
+<pre><code class="language-bash">npm install github:Antonio-Lucian-Popa/Virtual-Grid#v0.1.0</code></pre>
       <p>Folosește un tag (<code>#v0.1.0</code>), ca proiectele să nu primească modificări fără să vrei.</p>
       <h3>3. Registru privat npm (GitHub Packages, Verdaccio, Azure Artifacts…)</h3>
 <pre><code class="language-bash">npm publish --registry https://REGISTRUL-TĂU
 npm install virtual-grid --registry https://REGISTRUL-TĂU</code></pre>
-      <h3>4. Fără npm: copiezi folderul</h3>
+      <h3>4. Fără npm, fără bundler: un singur fișier (Django, Laravel, PHP, HTML)</h3>
+      <p>Iei <code>dist/virtual-grid.min.js</code> și <code>dist/virtual-grid.min.css</code> (200 KB / ~68 KB comprimat) și le pui în fișierele statice. Detalii în <a href="#plain">JavaScript simplu / Django</a>.</p>
+<pre><code class="language-html">&lt;link rel="stylesheet" href="/static/virtual-grid/virtual-grid.min.css"&gt;
+&lt;script src="/static/virtual-grid/virtual-grid.min.js" defer&gt;&lt;/script&gt;</code></pre>
+      <h3>5. Fără npm: copiezi sursele (module ES)</h3>
       <p>Copiezi <code>index.js</code> și <code>src/</code> în proiect și imporți direct (orice server static merge):</p>
 <pre><code class="language-html">&lt;link rel="stylesheet" href="/lib/virtual-grid/src/virtual-grid.css"&gt;
 &lt;script type="module"&gt;
@@ -167,6 +171,89 @@ const grid = new VirtualGrid(document.getElementById('grid'), {
 grid.on('change', ({ changes, source }) =&gt; save(changes));   // salvezi pe server</code></pre>
       <p>Rezultatul (live, editabil):</p>
       <div id="ex-quick" class="example"></div>
+    </section>
+
+    <section id="plain">
+      <h2>JavaScript simplu și Django (fără React / Vue / Angular)</h2>
+      <p>Pentru proiectele cu șabloane pe server nu trebuie Node, npm sau bundler. În <code>dist/</code> sunt fișierele gata făcute:</p>
+      <table class="ref">
+        <thead><tr><th>Fișier</th><th>Când îl folosești</th></tr></thead>
+        <tbody>
+          <tr><td><code>virtual-grid.min.js</code> (+ <code>virtual-grid.js</code> necomprimat)</td><td><code>&lt;script src&gt;</code> clasic. Tot API-ul e în <code>window.vg</code> (<code>vg.VirtualGrid</code>, <code>vg.UnsavedChangesGuard</code>, <code>vg.saveChanges</code>…); clasa e și în <code>window.VirtualGrid</code>.</td></tr>
+          <tr><td><code>virtual-grid.esm.min.js</code></td><td><code>&lt;script type="module"&gt;import { VirtualGrid } from '…/virtual-grid.esm.min.js'&lt;/script&gt;</code>: un singur fișier, fără bundler.</td></tr>
+          <tr><td><code>virtual-grid.min.css</code></td><td>Stilurile (obligatoriu, cu oricare din fișierele JS).</td></tr>
+        </tbody>
+      </table>
+      <p>Fișierele se pot lua și de pe CDN, direct din GitHub, după ce creezi un tag (de ex. <code>v0.1.0</code>): <code>https://cdn.jsdelivr.net/gh/Antonio-Lucian-Popa/Virtual-Grid@v0.1.0/dist/virtual-grid.min.js</code>. Pentru aplicații interne e mai sigur să le pui în <code>static/</code>.</p>
+
+      <h3>Fără cod de inițializare: atribute <code>data-*</code></h3>
+<pre><code class="language-html">{{ config|json_script:"comenzi-config" }}   {# Django: datele ajung în pagină în siguranță (fără XSS) #}
+
+&lt;form method="post" action="{% url 'comenzi_salveaza' %}"&gt;
+  {% csrf_token %}
+  &lt;div data-virtual-grid data-config="comenzi-config" data-form-field="grid_data" data-height="400px"&gt;&lt;/div&gt;
+  &lt;button&gt;Salvează&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+      <table class="ref">
+        <thead><tr><th>Atribut</th><th>Ce face</th></tr></thead>
+        <tbody>
+          <tr><td><code>data-virtual-grid</code></td><td>Elementul devine grid când pagina e gata (în <code>virtual-grid.min.js</code> automat; cu modulul ES, <code>vg.autoInit()</code> / <code>autoInit()</code>).</td></tr>
+          <tr><td><code>data-config="id"</code></td><td>Un <code>json_script</code> cu toate opțiunile: <code>{ data, columns, frozen, locale, … }</code>.</td></tr>
+          <tr><td><code>data-data="id"</code> · <code>data-columns="id"</code></td><td>Alternativ: datele și coloanele în elemente separate.</td></tr>
+          <tr><td><code>data-form-field="nume"</code></td><td>La submit, datele intră ca JSON în câmpul ascuns <code>nume</code> al formularului din jur.</td></tr>
+          <tr><td><code>data-form-mode="changes"</code></td><td>Trimite doar modificările (<code>getChanges()</code>), nu tot tabelul.</td></tr>
+          <tr><td><code>data-formulas</code> · <code>data-readonly</code> · <code>data-locale</code> · <code>data-height</code></td><td>Formule, doar citire, limba, înălțimea (implicit 400px).</td></tr>
+        </tbody>
+      </table>
+      <p>Grid-ul creat ajunge în <code>element.virtualGrid</code>, iar elementul primește evenimentul <code>vg:ready</code>:</p>
+<pre><code class="language-html">&lt;script&gt;
+  document.addEventListener('vg:ready', function (e) {
+    var grid = e.detail.grid;
+    var guard = new vg.UnsavedChangesGuard(grid, {
+      draftKey: 'comenzi-{{ comanda.pk }}',
+      save: function () { return vg.saveChanges(grid, '{% url "comenzi_api" comanda.pk %}'); },
+    });
+    guard.restoreDraft();
+  });
+&lt;/script&gt;</code></pre>
+
+      <h3>Pe server (Django)</h3>
+<pre><code class="language-python"># views.py
+import json
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
+
+COLUMNS = [
+    {'title': 'Produs', 'data': 'produs'},
+    {'title': 'Cantitate', 'data': 'cantitate', 'type': 'numeric'},
+    {'title': 'Status', 'data': 'status', 'type': 'dropdown', 'source': ['Nou', 'Livrat']},
+]
+
+def comenzi(request):
+    rows = list(Comanda.objects.values('id', 'produs', 'cantitate', 'status'))
+    return render(request, 'comenzi.html', {'config': {'columns': COLUMNS, 'data': rows}})
+
+@require_POST
+def comenzi_salveaza(request):              # varianta cu formular: toate rândurile
+    rows = json.loads(request.POST['grid_data'])
+    # validează fiecare rând (formular Django / serializer), apoi salvează
+    return redirect('comenzi')
+
+@require_POST
+def comenzi_api(request, pk):               # varianta cu vg.saveChanges: doar modificările
+    changes = json.loads(request.body)['changes']
+    # changes = {"updated": [{"row", "column", "value"}], "inserted": [{"id", "position", "values"}], "removed": [row]}
+    # "row" = indexul rândului în datele trimise la încărcare → rows[row]['id'] e cheia înregistrării
+    return JsonResponse({'ok': True})</code></pre>
+      <ul>
+        <li><b>CSRF:</b> <code>vg.saveChanges</code> trimite singur headerul <code>X-CSRFToken</code> din cookie-ul <code>csrftoken</code> (sau din <code>{% csrf_token %}</code> / <code>&lt;meta name="csrf-token"&gt;</code> la Laravel). La formular, pune <code>{% csrf_token %}</code> ca de obicei.</li>
+        <li><b>Id-urile înregistrărilor:</b> pune-le în date (de ex. o coloană <code>{ data: 'id', readOnly: true }</code>, eventual ascunsă). Indicele <code>row</code> din <code>getChanges()</code> e poziția rândului în lista trimisă la încărcare.</li>
+        <li>După salvarea cu fetch, reîncarcă datele întoarse de server (<code>grid.setData({ data })</code>), ca rândurile noi să primească id-urile lor.</li>
+        <li><b>Validarea rămâne pe server:</b> tipurile coloanelor ajută utilizatorul, dar oricine poate trimite alt JSON.</li>
+        <li>Trimiterea formularului nu mai declanșează întrebarea „Părăsești pagina?”: grid-ul se consideră salvat când pleacă formularul.</li>
+      </ul>
+      <p>Un exemplu complet, care rulează (un singur fișier Django, fără bază de date), e în <code>examples/django/</code>; unul fără server, doar HTML, în <code>examples/plain.html</code>.</p>
     </section>
 
     <section id="frameworks">
@@ -792,6 +879,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>hideRows(rows)</code> · <code>showAllRows()</code> · <code>hiddenRows</code></td><td>Rânduri ascunse.</td></tr>
           <tr><td><code>getRowHeight(r)</code> · <code>setRowHeight(r, px)</code> · <code>setRowHeights(rows, px)</code> · <code>resetRowHeights(rows?)</code></td><td>Înălțimea rândurilor.</td></tr>
           <tr><td><code>isDirty</code> · <code>markSaved()</code> · <code>getDraft()</code> · <code>applyDraft(d)</code></td><td>Modificări nesalvate și ciornă.</td></tr>
+          <tr><td><code>getSourceData()</code> · <code>getChanges()</code></td><td>Pentru salvare: toate rândurile (și cele filtrate / ascunse) în ordinea din date · doar modificările de la încărcare / ultima salvare.</td></tr>
           <tr><td><code>importData(file, opts)</code></td><td>Import .xlsx / .csv (Promise).</td></tr>
           <tr><td><code>addContextMenuItems(fn)</code></td><td>Opțiuni proprii în meniul contextual; comanda vine în evenimentul <code>command</code>.</td></tr>
           <tr><td><code>autofill(cell)</code></td><td>Completare automată din zona activă spre celulă.</td></tr>
@@ -885,7 +973,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
 
     <section id="architecture">
       <h2>Arhitectură</h2>
-      <p>Tehnicile sunt cele din Walkontable (motorul de randare din Handsontable). Analiza completă e în <code>WALKONTABLE.md</code>.</p>
+      <p>Tehnicile sunt cele din Walkontable (motorul de randare din Handsontable). Analiza detaliată a fost făcută separat și nu face parte din acest repository.</p>
       <ul>
         <li><b>Spacer + bandă:</b> un element cât tot tabelul face scroll-ul nativ; doar banda vizibilă e un <code>&lt;table&gt;</code> real.</li>
         <li><b>Cache de poziții</b> (<code>position-cache.js</code>): uniform O(1), sparse sau prefix-sum în <code>Float64Array</code> + căutare binară.</li>
@@ -916,6 +1004,10 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
   src/unsaved.js        UnsavedChangesGuard (dialog, ciornă, Back)
   src/audit.js          AuditLog + AuditPanel
   src/dialog.js         dialog modal pe &lt;dialog&gt;
+  src/integrations.js   autoInit (data-*), bindToForm, saveChanges + CSRF
+  src/global.js         intrarea pentru &lt;script src&gt; (window.vg)
+  dist/                 fișierele construite (npm run build)
+  examples/             plain.html, django/
   src/choices.js        dropdown / autocomplete (filtrare fără diacritice)
   src/selection.js · editing.js · clipboard.js · history.js · menu.js · dom.js
   test/                 core, data, formula, merge, fill, filters, export (npm test)

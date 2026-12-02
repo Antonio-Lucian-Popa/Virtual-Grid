@@ -1,0 +1,57 @@
+{% load static %}<!doctype html>
+<html lang="ro" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <title>Comenzi</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'virtual-grid/virtual-grid.min.css' %}">
+  <script src="{% static 'virtual-grid/virtual-grid.min.js' %}" defer></script>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; }
+    .row { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+    #status { color: #6b6b66; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Comenzi</h1>
+  {% if salvat %}<p id="saved-msg">✓ Salvat ({{ salvat }}).</p>{% endif %}
+
+  {{ config|json_script:"comenzi-config" }}
+
+  <form method="post" action="/trimite/">
+    {% csrf_token %}
+    <div id="grid" data-virtual-grid data-config="comenzi-config" data-form-field="grid_data" data-height="240px"></div>
+    <div class="row">
+      <button type="submit">Salvează (formular)</button>
+      <button type="button" id="save-fetch">Salvează fără reîncărcare</button>
+      <button type="button" id="add-row">+ Rând</button>
+      <span id="status"></span>
+    </div>
+  </form>
+
+  <script>
+    document.addEventListener('vg:ready', function (e) {
+      var grid = e.detail.grid;
+      var status = document.getElementById('status');
+      var guard = new vg.UnsavedChangesGuard(grid, {
+        draftKey: 'comenzi',
+        save: function () { return vg.saveChanges(grid, '/salveaza/'); },
+      });
+
+      guard.restoreDraft();
+      grid.on('dirty', function (d) { status.textContent = d ? '● Modificări nesalvate' : '✓ Salvat'; });
+      document.getElementById('add-row').onclick = function () { grid.insertRows(grid.rowCount, 1); };
+      document.getElementById('save-fetch').onclick = function () {
+        status.textContent = 'Se salvează…';
+        vg.saveChanges(grid, '/salveaza/')
+          .then(function (res) {
+            // Serverul întoarce datele salvate: le reîncărcăm, ca indicii rândurilor să pornească de la zero.
+            grid.setData({ data: res.data });
+            status.textContent = '✓ Salvat (' + res.rows + ' rânduri)';
+          })
+          .catch(function (err) { status.textContent = '⚠ ' + (err.response && err.response.error || err.message); });
+      };
+    });
+  </script>
+</body>
+</html>
