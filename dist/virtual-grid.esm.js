@@ -3093,6 +3093,12 @@ var MIN_ROW_HEIGHT = 16;
 var MAX_ROW_HEIGHT = 600;
 var MOVE_DRAG_THRESHOLD = 4;
 var MAX_EXPORT_CELLS = 2e6;
+var DENSITY = {
+  compact: { row: 22, header: 26 },
+  normal: { row: 24, header: 30 },
+  comfortable: { row: 34, header: 38 }
+};
+var LONG_PRESS_MS = 550;
 var DATA_STEP_KINDS = /* @__PURE__ */ new Set(["values", "merge", "insertRows", "removeRows", "comments"]);
 var MAX_DRAFT_ORDER_RUNS = 2e5;
 async function readSpreadsheet(input, filename = void 0) {
@@ -3287,11 +3293,13 @@ var VirtualGrid = class {
     this.#opts = {
       rowHeaders: true,
       colHeaders: true,
-      headerHeight: 30,
       readOnly: false,
       contextMenu: true,
       columnMenu: true,
       freezeLines: true,
+      theme: "default",
+      density: "normal",
+      striped: false,
       manualColumnResize: true,
       manualColumnMove: true,
       manualRowMove: true,
@@ -3301,8 +3309,10 @@ var VirtualGrid = class {
       ...options
     };
     this.#locale = this.#opts.locale ?? (typeof navigator !== "undefined" ? navigator.language : "en-US");
+    this.#explicit = { rowHeights: "rowHeights" in options || "rows" in options, headerHeight: "headerHeight" in options };
     this.#formulas = this.#opts.formulas ?? null;
     this.#buildDom();
+    this.#applyThemeClasses();
     this.#menu = new PopupMenu(root.ownerDocument, {
       onCommand: (id) => this.runCommand(id),
       onClose: (refocus) => refocus && this.#focusGrid(),
@@ -3367,7 +3377,10 @@ var VirtualGrid = class {
     this.#colWidths = /* @__PURE__ */ new Map();
     this.#store = merged.getValue ? null : createStore(merged.data, this.#columns.list ?? []);
     const rowCount = merged.getValue ? merged.rows?.total ?? 0 : this.#store.rowCount ?? 0;
-    this.#rowSpec = merged.rowHeights ?? merged.rows ?? 24;
+    if ("rowHeights" in options || "rows" in options) {
+      this.#explicit.rowHeights = true;
+    }
+    this.#rowSpec = merged.rowHeights ?? merged.rows ?? this.#densitySizes().row;
     this.#rowOrder = new IndexMap(rowCount);
     if (Array.isArray(merged.rowOrder) || ArrayBuffer.isView(merged.rowOrder)) {
       this.#rowOrder.replace(Array.from(merged.rowOrder).filter((id) => Number.isInteger(id) && id >= 0));
@@ -3781,7 +3794,7 @@ var VirtualGrid = class {
       </div>
       <div class="vg-editor-mirror" hidden aria-hidden="true"></div>
       <textarea class="vg-editor" hidden spellcheck="false" autocomplete="off"></textarea>
-      <textarea class="vg-focus" aria-label="Tabel" spellcheck="false" autocomplete="off"></textarea>`;
+      <textarea class="vg-focus" aria-label="Tabel" spellcheck="false" autocomplete="off" inputmode="none"></textarea>`;
     this.holder = root.querySelector(".vg-holder");
     this.hider = root.querySelector(".vg-hider");
     this.editorEl = root.querySelector(".vg-editor");
@@ -4107,6 +4120,10 @@ var VirtualGrid = class {
       const h = `${rows.getSizeAt(r)}px`;
       if (tr.style.height !== h) {
         tr.style.height = h;
+      }
+      if ((tr._odd ?? -1) !== (r & 1)) {
+        tr._odd = r & 1;
+        tr.classList.toggle("vg-odd", tr._odd === 1);
       }
       if (pane.kind === "rowhead") {
         syncChildCount(tr, 1, () => this.#makeRowHeader());
@@ -4561,11 +4578,15 @@ var VirtualGrid = class {
         this.openEditor("full");
       }
     }, { signal });
+    this.#bindTouch(signal);
     root.addEventListener("contextmenu", (e) => {
       if (e.target === this.editorEl || e.target.closest(".vg-menu")) {
         return;
       }
       e.preventDefault();
+      if (this.#press) {
+        this.#press.handled = true;
+      }
       if (e.target === this.focusEl) {
         return;
       }
@@ -4615,6 +4636,18 @@ var VirtualGrid = class {
   #onMouseDown(event) {
     if (event.button !== 0 || this.#loading || event.target.closest(".vg-menu")) {
       return;
+    }
+    if (this.#lastPointer === "touch" && this.#sel && !this.#editor && this.#extras.length === 0) {
+      this.#geometry.invalidate();
+      const hit2 = this.#hitTest(event.clientX, event.clientY);
+      const a = this.#snap(this.#sel.anchor);
+      const g = this.#activeRange();
+      const single = g.r0 === a.r && g.c0 === a.c && this.#snap({ r: g.r1, c: g.c1 }).r === a.r;
+      if (hit2.region === "cell" && single && this.#snap({ r: hit2.r, c: hit2.c }).r === a.r && this.#snap({ r: hit2.r, c: hit2.c }).c === a.c && !event.target.closest(".vg-fill-handle")) {
+        event.preventDefault();
+        this.openEditor("full");
+        return;
+      }
     }
     if (event.target === this.editorEl) {
       return;
@@ -6612,6 +6645,112 @@ var VirtualGrid = class {
       s.current = (s.current + (back ? n - 1 : 1)) % n;
     }
     return null;
+  }
+  // ===========================================================================================
+  // Aspect: teme, densitate, rânduri alternante
+  // ===========================================================================================
+  #explicit = { rowHeights: false, headerHeight: false };
+  /** Tema curentă: { theme, density (cea aleasă), resolvedDensity, striped }. */
+  get theme() {
+    return { theme: this.#opts.theme, density: this.#opts.density, resolvedDensity: this.#resolvedDensity(), striped: Boolean(this.#opts.striped) };
+  }
+  /**
+   * Schimbă aspectul pe loc: `{ theme, density, striped }` (cele omise rămân). Densitatea schimbă
+   * și înălțimea rândurilor / header-ului, dacă aplicația nu le-a setat explicit.
+   */
+  setTheme(next = {}) {
+    const before = this.#resolvedDensity();
+    for (const key of ["theme", "density", "striped"]) {
+      if (key in next) {
+        this.#opts[key] = next[key];
+      }
+    }
+    this.#applyThemeClasses();
+    if (this.#resolvedDensity() !== before) {
+      const sizes = this.#densitySizes();
+      if (!this.#explicit.rowHeights) {
+        this.#rowSpec = sizes.row;
+        this.#rows = this.#buildRowCache();
+      }
+      if (!this.#explicit.headerHeight) {
+        this.#opts.headerHeight = sizes.header;
+      }
+    }
+    this.#resetBands();
+    this.render();
+    this.#emit("theme", this.theme);
+  }
+  #resolvedDensity() {
+    const d = this.#opts.density;
+    if (d === "auto") {
+      return globalThis.matchMedia?.("(pointer: coarse)").matches ? "comfortable" : "normal";
+    }
+    return DENSITY[d] ? d : "normal";
+  }
+  #densitySizes() {
+    return DENSITY[this.#resolvedDensity()];
+  }
+  #applyThemeClasses() {
+    const root = this.#root;
+    const theme = this.#opts.theme || "default";
+    for (const cls of [...root.classList]) {
+      if (cls.startsWith("vg-theme-") || cls.startsWith("vg-density-")) {
+        root.classList.remove(cls);
+      }
+    }
+    root.classList.add(`vg-theme-${theme}`, `vg-density-${this.#resolvedDensity()}`);
+    root.classList.toggle("vg-striped", Boolean(this.#opts.striped));
+    if (!this.#explicit.headerHeight && this.#opts.headerHeight === void 0) {
+      this.#opts.headerHeight = this.#densitySizes().header;
+    }
+  }
+  // ---- atingere (telefon / tabletă)
+  #lastPointer = "mouse";
+  #press = null;
+  // apăsarea lungă în curs: { x, y, timer, handled }
+  #bindTouch(signal) {
+    const root = this.#root;
+    root.addEventListener("pointerdown", (e) => {
+      this.#lastPointer = e.pointerType || "mouse";
+    }, { capture: true, signal });
+    root.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1 || e.target === this.editorEl || e.target.closest(".vg-menu")) {
+        this.#cancelPress();
+        return;
+      }
+      const t = e.touches[0];
+      this.#cancelPress();
+      this.#press = { x: t.clientX, y: t.clientY, handled: false, timer: 0 };
+      this.#press.timer = setTimeout(() => {
+        const p = this.#press;
+        if (p && !p.handled) {
+          p.handled = true;
+          this.#onContextMenu({ clientX: p.x, clientY: p.y, target: root, preventDefault() {
+          } });
+        }
+      }, LONG_PRESS_MS);
+    }, { passive: true, signal });
+    root.addEventListener("touchmove", (e) => {
+      const p = this.#press;
+      const t = e.touches[0];
+      if (p && t && Math.hypot(t.clientX - p.x, t.clientY - p.y) > 10) {
+        this.#cancelPress();
+      }
+    }, { passive: true, signal });
+    root.addEventListener("touchend", (e) => {
+      const p = this.#press;
+      if (p?.handled && e.cancelable) {
+        e.preventDefault();
+      }
+      this.#cancelPress();
+    }, { signal });
+    root.addEventListener("touchcancel", () => this.#cancelPress(), { signal });
+  }
+  #cancelPress() {
+    if (this.#press) {
+      clearTimeout(this.#press.timer);
+      this.#press = null;
+    }
   }
   // ===========================================================================================
   // Headere pe mai multe niveluri (ca nestedHeaders + collapsibleColumns)

@@ -16,6 +16,12 @@
       --bg: #161615; --panel: #1f1f1d; --text: #ecebe6; --muted: #9a9993; --line: #34332f; --accent: #6b9cf0; --hint-bg: #22221f;
     }
   }
+  :root[data-theme="dark"] {
+    --bg: #161615; --panel: #1f1f1d; --text: #ecebe6; --muted: #9a9993; --line: #34332f; --accent: #6b9cf0; --hint-bg: #22221f;
+  }
+  .theme-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 10px; }
+  .theme-code { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--hint-bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px; margin: 10px 0 0; white-space: pre-wrap; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
@@ -53,11 +59,27 @@
     <h1>VirtualGrid: demo</h1>
     <p>Fiecare secțiune arată o funcționalitate a librăriei. Documentația: <a href="../docs/index.html">docs</a>.</p>
     <nav class="toc">
-      <a href="#perf">1M rânduri</a><a href="#columns">Meniul coloanei</a><a href="#loading">Încărcare</a>
+      <a href="#themes">Teme și aspect</a><a href="#perf">1M rânduri</a><a href="#columns">Meniul coloanei</a><a href="#loading">Încărcare</a>
       <a href="#empty">Stare goală</a><a href="#frozen">Rânduri și coloane înghețate</a>
       <a href="#save">Salvare, istoric, import</a><a href="#filters">Filtre, căutare, export</a><a href="#lists">Liste, completare, lățimi</a><a href="#nested">Headere pe niveluri</a><a href="#merged">Celule unite</a><a href="#formulas">Formule</a><a href="#sheets">Foi (sheets)</a>
     </nav>
   </header>
+
+  <section id="themes">
+    <h2>Teme și aspect</h2>
+    <p class="sub">Patru teme gata făcute, fiecare cu variantă întunecată, trei densități și rânduri alternante. Culoarea de accent și orice altă culoare se schimbă din variabilele CSS <code>--vg-*</code>. Sub tabel e codul pentru alegerea curentă.</p>
+    <div class="hint">↖ Schimbă tema, densitatea și culoarea și uită-te la cod. Pe telefon: atinge o celulă ca s-o selectezi, atinge-o din nou ca s-o editezi, ține apăsat pentru meniu.</div>
+    <div class="theme-controls">
+      <label>Temă <select id="th-theme"><option>default</option><option selected>modern</option><option>minimal</option><option>excel</option></select></label>
+      <label>Densitate <select id="th-density"><option>compact</option><option selected>normal</option><option>comfortable</option><option>auto</option></select></label>
+      <label>Mod <select id="th-scheme"><option value="">automat (sistemul)</option><option value="light">luminos</option><option value="dark">întunecat</option></select></label>
+      <label>Accent <input type="color" id="th-accent" value="#4f46e5"></label>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="th-striped" checked> rânduri alternante</label>
+      <button id="th-reset-accent">Accentul temei</button>
+    </div>
+    <div id="themes-grid" class="grid" style="height:300px"></div>
+    <pre class="theme-code" id="th-code"></pre>
+  </section>
 
   <section id="perf">
     <h2>1.000.000 de rânduri × 200 de coloane</h2>
@@ -376,6 +398,54 @@
   window.grids.frozen = new VirtualGrid($('frozen-grid'), {
     data: wide, columns: WIDE_COLUMNS, locale: 'ro-RO', formulas, frozen: { top: 1, start: 2, end: 1 },
   });
+
+  // ---------------------------------------------------------------- teme și aspect
+  const themeGrid = new VirtualGrid($('themes-grid'), {
+    data: staff(500), columns: [...STAFF_COLUMNS, { title: 'Activ', type: 'checkbox', width: 80 }],
+    locale: 'ro-RO', frozen: { start: 1 }, theme: 'modern', striped: true,
+  });
+  let customAccent = null;
+  const updateTheme = () => {
+    const theme = $('th-theme').value;
+    const density = $('th-density').value;
+    const striped = $('th-striped').checked;
+
+    themeGrid.setTheme({ theme, density, striped });
+    $('themes-grid').style.removeProperty('--vg-accent');
+    if (customAccent) {
+      $('themes-grid').style.setProperty('--vg-accent', customAccent);
+      $('themes-grid').style.setProperty('--vg-sel-fill', `${customAccent}1f`);
+    } else {
+      $('themes-grid').style.removeProperty('--vg-sel-fill');
+      $('th-accent').value = getComputedStyle($('themes-grid')).getPropertyValue('--vg-accent').trim().slice(0, 7) || '#4f46e5';
+    }
+    const opts = [`theme: '${theme}'`, density !== 'normal' ? `density: '${density}'` : null, striped ? 'striped: true' : null].filter(Boolean);
+    const css = customAccent ? `\n\n/* CSS, culoarea ta */\n#grid { --vg-accent: ${customAccent}; --vg-sel-fill: ${customAccent}1f; }` : '';
+
+    $('th-code').textContent = `new VirtualGrid(document.getElementById('grid'), {\n  data, columns,\n  ${opts.join(',\n  ')},\n});${css}`;
+  };
+
+  for (const id of ['th-theme', 'th-density', 'th-striped']) {
+    $(id).onchange = updateTheme;
+  }
+  $('th-accent').oninput = (e) => {
+    customAccent = e.target.value;
+    updateTheme();
+  };
+  $('th-reset-accent').onclick = () => {
+    customAccent = null;
+    updateTheme();
+  };
+  $('th-scheme').onchange = (e) => {
+    if (e.target.value) {
+      document.documentElement.dataset.theme = e.target.value;
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+    updateTheme();
+  };
+  updateTheme();
+  window.grids.themes = themeGrid;
 
   // ---------------------------------------------------------------- salvare, istoric, import
   const USERS = { ana: { id: 'ana', name: 'Ana Popescu' }, ion: { id: 'ion', name: 'Ion Marin' } };

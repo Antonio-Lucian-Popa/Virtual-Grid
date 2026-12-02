@@ -72,7 +72,7 @@
     <a href="#data">Date</a>
     <a href="#columns">Coloane și tipuri</a>
     <a href="#options">Toate opțiunile</a>
-    <a href="#theming">Teme și CSS</a>
+    <a href="#theming">Teme, aspect, mobil</a>
     <h4>Funcționalități</h4>
     <a href="#selection">Selecție și tastatură</a>
     <a href="#editing">Editare și validare</a>
@@ -397,7 +397,7 @@ columns: { count: 500, title: c =&gt; `Luna ${c + 1}`, type: () =&gt; 'numeric',
           <tr><td><code>frozen</code></td><td><code>{}</code></td><td><code>{ top, bottom, start, end }</code>: rânduri/coloane înghețate.</td></tr>
           <tr><td><code>locale</code></td><td>limba browserului</td><td>Formatarea numerelor/datelor și sortarea textului.</td></tr>
           <tr><td><code>rowHeaders</code> / <code>colHeaders</code></td><td><code>true</code></td><td>Arată numerele rândurilor / titlurile coloanelor.</td></tr>
-          <tr><td><code>headerHeight</code></td><td><code>30</code></td><td>Înălțimea header-ului de coloane.</td></tr>
+          <tr><td><code>headerHeight</code></td><td>după densitate (30)</td><td>Înălțimea header-ului de coloane.</td></tr>
           <tr><td><code>rowHeaderWidth</code></td><td>automat</td><td>Lățimea coloanei cu numere (implicit după numărul de cifre).</td></tr>
           <tr><td><code>readOnly</code></td><td><code>false</code></td><td>Tot grid-ul doar pentru citire.</td></tr>
           <tr><td><code>contextMenu</code></td><td><code>true</code></td><td>Meniul de click dreapta.</td></tr>
@@ -409,6 +409,7 @@ columns: { count: 500, title: c =&gt; `Luna ${c + 1}`, type: () =&gt; 'numeric',
           <tr><td><code>manualRowResize</code></td><td><code>true</code></td><td>Mânerul de pe marginea de jos a header-ului de rând.</td></tr>
           <tr><td><code>columnOrder</code></td><td>–</td><td>Ordinea coloanelor ca indici în date (din <code>grid.columnOrder</code>).</td></tr>
           <tr><td><code>hiddenRows</code></td><td>–</td><td>Rânduri ascunse la pornire, ca indici în date (din <code>grid.hiddenRows</code>).</td></tr>
+          <tr><td><code>theme</code> · <code>density</code> · <code>striped</code></td><td><code>'default'</code> · <code>'normal'</code> · <code>false</code></td><td>Aspectul. Vezi <a href="#theming">Teme, aspect, mobil</a>.</td></tr>
           <tr><td><code>nestedHeaders</code></td><td>–</td><td>Niveluri de grupuri deasupra titlurilor coloanelor. Vezi <a href="#nested">Headere pe niveluri</a>.</td></tr>
           <tr><td><code>collapsedGroups</code></td><td>–</td><td>Grupuri restrânse la pornire: <code>[{ level, index }]</code> (din <code>grid.collapsedGroups</code>).</td></tr>
           <tr><td><code>comments</code></td><td><code>true</code></td><td>Comentariile pe celule (meniul contextual, <kbd>Shift</kbd>+<kbd>F2</kbd>).</td></tr>
@@ -424,17 +425,61 @@ columns: { count: 500, title: c =&gt; `Luna ${c + 1}`, type: () =&gt; 'numeric',
     </section>
 
     <section id="theming">
-      <h2>Teme și CSS</h2>
-      <p>Toate culorile sunt variabile CSS pe <code>.vg</code>. Modul întunecat e automat (<code>prefers-color-scheme</code>) sau forțat cu <code>&lt;html data-theme="dark"&gt;</code>.</p>
-<pre><code class="language-css">.vg {
-  --vg-accent: #0a7d5a;          /* selecție, editor, sortare */
-  --vg-header-bg: #f0f6f3;
-  --vg-font: 14px/1.35 Inter, sans-serif;
-  --vg-ref-0: #0a7d5a;           /* culorile referințelor din formule (0–5) */
+      <h2>Teme, aspect și mobil</h2>
+<pre><code class="language-js">new VirtualGrid(el, {
+  data, columns,
+  theme: 'modern',            // 'default' | 'modern' | 'minimal' | 'excel' | numele temei tale
+  density: 'auto',            // 'compact' | 'normal' | 'comfortable' | 'auto' (comfortable pe ecrane tactile)
+  striped: true,              // rânduri alternante
+});
+grid.setTheme({ theme: 'excel', density: 'compact' });   // pe loc (de ex. din setările utilizatorului)
+grid.theme;                                              // { theme, density, resolvedDensity, striped }</code></pre>
+      <table class="ref">
+        <thead><tr><th>Tema</th><th>Cum arată</th><th>Potrivită pentru</th></tr></thead>
+        <tbody>
+          <tr><td><code>default</code></td><td>Grilă completă, culori neutre, accent albastru</td><td>Aplicații interne, editare multă</td></tr>
+          <tr><td><code>modern</code></td><td>Aerisită, linii fine, antet cu majuscule mici, colțuri rotunjite, accent indigo</td><td>Produse SaaS, dashboard-uri, tabele văzute de clienți</td></tr>
+          <tr><td><code>minimal</code></td><td>Doar linii orizontale, antet fără fundal subliniat, accent verde-albastru</td><td>Rapoarte, liste, pagini de citit</td></tr>
+          <tr><td><code>excel</code></td><td>Grilă de foaie de calcul, antete centrate, accent verde</td><td>Utilizatori obișnuiți cu Excel, contabilitate</td></tr>
+        </tbody>
+      </table>
+      <p>Fiecare temă are și variantă întunecată: urmează sistemul (<code>prefers-color-scheme</code>) sau <code>&lt;html data-theme="dark"&gt;</code> / <code>"light"</code>. Densitatea schimbă înălțimea rândurilor (22 / 24 / 34 px) și a header-ului, textul și spațiile; dacă dai tu <code>rowHeights</code> sau <code>headerHeight</code>, valorile tale rămân. În demo, secțiunea „Teme și aspect” arată toate combinațiile și codul pentru alegerea făcută.</p>
+
+      <h3>Culorile tale / tema ta</h3>
+<pre><code class="language-css">/* doar culoarea de accent, peste orice temă */
+#grid { --vg-accent: #e11d48; --vg-sel-fill: rgba(225, 29, 72, .1); }
+
+/* o temă proprie: theme: 'firma' → clasa vg-theme-firma */
+.vg.vg-theme-firma {
+  --vg-font: 14px/1.4 "Open Sans", sans-serif;
+  --vg-accent: #0a7d5a;  --vg-sel-fill: rgba(10, 125, 90, .1);  --vg-sel-header: #d4efe6;
+  --vg-header-bg: #0a7d5a;  --vg-header-text: #ffffff;  --vg-header-weight: 600;
+  --vg-cell-line: transparent;  --vg-row-line: #e6efeb;  --vg-stripe: rgba(10, 125, 90, .04);
+  --vg-radius: 8px;  --vg-border: 1px solid #cfe3da;  --vg-cell-px: 12px;
 }
+:root[data-theme="dark"] .vg.vg-theme-firma { --vg-bg: #0f1a16; --vg-text: #e3eee9; --vg-row-line: #1c2a25; }
 .vg td.mono { font-family: ui-monospace, monospace; }   /* columns[i].className */</code></pre>
-      <p>Variabile: <code>--vg-bg</code>, <code>--vg-text</code>, <code>--vg-muted</code>, <code>--vg-line</code>, <code>--vg-header-bg</code>, <code>--vg-header-text</code>, <code>--vg-accent</code>, <code>--vg-accent-text</code>, <code>--vg-sel-fill</code>, <code>--vg-sel-header</code>, <code>--vg-ro-bg</code>, <code>--vg-filtered</code>, <code>--vg-freeze-line</code>, <code>--vg-error</code>, <code>--vg-font</code>, <code>--vg-ref-0…5</code>.</p>
-      <p>Clase utile pe celule: <code>al-left|center|right|justify</code>, <code>va-top|middle|bottom</code>, <code>ro</code> (doar citire). Pe header-e: <code>sel</code>, <code>full</code>, <code>sorted</code>, <code>filtered</code>, <code>hidden-before|after</code>.</p>
+      <table class="ref">
+        <thead><tr><th>Variabile</th><th>Ce schimbă</th></tr></thead>
+        <tbody>
+          <tr><td><code>--vg-bg</code> <code>--vg-text</code> <code>--vg-muted</code> <code>--vg-font</code></td><td>Fundal, text, text secundar, fontul (mărime / înălțime de rând / familie)</td></tr>
+          <tr><td><code>--vg-accent</code> <code>--vg-accent-text</code> <code>--vg-sel-fill</code> <code>--vg-sel-header</code></td><td>Selecția, editorul, sortarea, header-ele selectate</td></tr>
+          <tr><td><code>--vg-header-bg</code> <code>--vg-header-text</code> <code>--vg-header-weight</code> <code>--vg-header-size</code> <code>--vg-header-transform</code> <code>--vg-header-spacing</code> <code>--vg-header-align</code></td><td>Antetul</td></tr>
+          <tr><td><code>--vg-line</code> <code>--vg-cell-line</code> <code>--vg-row-line</code> <code>--vg-header-line</code></td><td>Liniile: toate / verticale / orizontale / din antet (<code>transparent</code> le ascunde)</td></tr>
+          <tr><td><code>--vg-cell-px</code> <code>--vg-stripe</code> <code>--vg-radius</code> <code>--vg-border</code></td><td>Spațiul din celule, culoarea rândurilor alternante, colțurile și conturul tabelului</td></tr>
+          <tr><td><code>--vg-ro-bg</code> <code>--vg-filtered</code> <code>--vg-freeze-line</code> <code>--vg-error</code> <code>--vg-ref-0…5</code></td><td>Celule doar-citire, coloane filtrate, liniile de înghețare, erori, referințele din formule</td></tr>
+        </tbody>
+      </table>
+      <p>Clase utile pe celule: <code>al-left|center|right|justify</code>, <code>va-top|middle|bottom</code>, <code>ro</code> (doar citire), <code>vg-found</code>, <code>vg-cm</code> (are comentariu). Pe rânduri: <code>vg-odd</code>. Pe header-e: <code>sel</code>, <code>full</code>, <code>sorted</code>, <code>filtered</code>, <code>hidden-before|after</code>, <code>vg-group</code>.</p>
+
+      <h3>Telefon și tabletă</h3>
+      <ul>
+        <li><b>Atingere:</b> o atingere selectează celula, a doua atingere pe aceeași celulă o editează (abia atunci apare tastatura); ține apăsat pentru meniul contextual (și pe iOS); tabelul face scroll cu degetul, fără să tragă după el pagina.</li>
+        <li><code>density: 'auto'</code> alege rânduri mai înalte pe ecranele tactile; butoanele ⋮, mânerele de lățime / înălțime, pătrățelul de completare și opțiunile din meniuri devin mai mari pentru deget.</li>
+        <li>Pe ecrane înguste (sub 600 px), panoul de filtre, listele, comentariile și bara de căutare se încadrează în ecran.</li>
+        <li>Containerul se adaptează singur la lățime (ResizeObserver): dă-i <code>width: 100%</code> și o înălțime, de ex. <code>height: 70vh</code>. Pentru mobil, îngheață cel mult 1–2 coloane (grid-ul refuză oricum să înghețe mai mult decât încape).</li>
+        <li>Pagina are nevoie de <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code>.</li>
+      </ul>
     </section>
 
     <section id="selection">
@@ -893,6 +938,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>openEditor(mode?, text?)</code> · <code>commitEditor(move?)</code> · <code>cancelEditor()</code> · <code>editing</code></td><td>Editare din cod.</td></tr>
           <tr><td><code>clearSelection()</code> · <code>pasteMatrix(matrix)</code></td><td>Golire / lipire din cod.</td></tr>
           <tr><td><code>insertRows(at, count)</code> · <code>removeRows(rows?)</code></td><td>Rânduri (fără argument: rândurile selectate).</td></tr>
+          <tr><td><code>setTheme({ theme, density, striped })</code> · <code>theme</code></td><td>Aspectul, pe loc.</td></tr>
           <tr><td><code>nestedHeaders</code> · <code>setNestedHeaders(levels)</code> · <code>collapseGroup(level, index, collapsed?)</code> · <code>expandAllGroups()</code> · <code>collapsedGroups</code></td><td>Headere pe niveluri.</td></tr>
           <tr><td><code>sortColumns(list)</code> · <code>addSortColumn(c, dir)</code></td><td>Sortare după mai multe coloane.</td></tr>
           <tr><td><code>getComment(r, c)</code> · <code>setComment(r, c, text)</code> · <code>removeComment(r, c)</code> · <code>openCommentEditor(r, c)</code> · <code>comments</code></td><td>Comentarii (pas de undo).</td></tr>
@@ -940,6 +986,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>rowresize</code></td><td><code>{ rows }</code></td><td>Înălțimea unor rânduri s-a schimbat.</td></tr>
           <tr><td><code>freeze</code></td><td><code>{ top, bottom, start, end }</code></td><td>Înghețarea s-a schimbat.</td></tr>
           <tr><td><code>merge</code></td><td>lista <code>mergedCells</code></td><td>Unire, anulare, sau undo/redo care le schimbă.</td></tr>
+          <tr><td><code>theme</code></td><td><code>{ theme, density, resolvedDensity, striped }</code></td><td>După <code>setTheme</code>.</td></tr>
           <tr><td><code>collapse</code></td><td><code>{ level, index, collapsed, label } | { all: true }</code></td><td>Un grup din header s-a restrâns / extins.</td></tr>
           <tr><td><code>dirty</code></td><td><code>boolean</code></td><td>Grid-ul a devenit nesalvat / salvat.</td></tr>
           <tr><td><code>action</code></td><td><code>{ kind, label, source, undo, data, changes, rows }</code></td><td>Orice pas din istoricul de undo, și undo / redo (sursa pentru <code>AuditLog</code>).</td></tr>

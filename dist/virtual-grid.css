@@ -1,5 +1,7 @@
 /* VirtualGrid: stilurile librăriei. Totul se poate schimba prin variabilele --vg-* de mai jos
-   (pe .vg sau pe un părinte). Containerul are nevoie de o înălțime: .vg { height: 500px } sau flex. */
+   (pe .vg, pe o clasă proprie sau pe un părinte). Teme gata făcute: opțiunea `theme`
+   (vg-theme-modern / minimal / excel, la finalul fișierului). Containerul are nevoie de o
+   înălțime: .vg { height: 500px } sau flex. */
 
 .vg {
   --vg-bg: #ffffff;
@@ -25,12 +27,27 @@
   --vg-ref-3: #1f9a5a;
   --vg-ref-4: #d1495b;
   --vg-ref-5: #0e8fa8;
+  /* forma (temele le schimbă pe acestea) */
+  --vg-cell-px: 8px;                     /* spațiul orizontal din celule */
+  --vg-cell-line: var(--vg-line);        /* liniile verticale dintre celule */
+  --vg-row-line: var(--vg-line);         /* liniile dintre rânduri */
+  --vg-header-line: var(--vg-line);
+  --vg-header-weight: 500;
+  --vg-header-transform: none;
+  --vg-header-size: inherit;
+  --vg-header-spacing: normal;
+  --vg-header-align: left;
+  --vg-stripe: rgba(0, 0, 0, .025);      /* rândurile alternante (opțiunea striped) */
+  --vg-radius: 0px;                      /* colțurile containerului */
+  --vg-border: none;                     /* conturul containerului */
 
   position: relative;
   overflow: hidden;
   background: var(--vg-bg);
   color: var(--vg-text);
   font: var(--vg-font);
+  border: var(--vg-border);
+  border-radius: var(--vg-radius);
   user-select: none;
   outline: none;
   isolation: isolate;
@@ -77,7 +94,7 @@
 .vg:has(.vg-focus:focus-visible) { box-shadow: inset 0 0 0 2px var(--vg-accent); }
 
 /* ---- structura: holder (scroll nativ) + panouri */
-.vg-holder { position: absolute; inset: 0; overflow: auto; cursor: cell; }
+.vg-holder { position: absolute; inset: 0; overflow: auto; cursor: cell; overscroll-behavior: contain; touch-action: manipulation; }
 .vg-hider { position: relative; }
 .vg-pane { position: absolute; overflow: hidden; background: var(--vg-bg); z-index: 2; }
 .vg-pane-colhead, .vg-pane-corner { z-index: 3; background: var(--vg-header-bg); }
@@ -88,11 +105,15 @@
 
 .vg table { position: absolute; top: 0; left: 0; border-collapse: separate; border-spacing: 0; table-layout: fixed; will-change: transform; }
 .vg td, .vg th {
-  padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  border-right: 1px solid var(--vg-line); border-bottom: 1px solid var(--vg-line);
+  padding: 0 var(--vg-cell-px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  border-right: 1px solid var(--vg-cell-line); border-bottom: 1px solid var(--vg-row-line);
 }
 .vg td { background: var(--vg-bg); }
-.vg th { background: var(--vg-header-bg); color: var(--vg-header-text); font-weight: 500; text-align: left; }
+.vg th {
+  background: var(--vg-header-bg); color: var(--vg-header-text); font-weight: var(--vg-header-weight); text-align: var(--vg-header-align);
+  text-transform: var(--vg-header-transform); font-size: var(--vg-header-size); letter-spacing: var(--vg-header-spacing);
+  border-right-color: var(--vg-header-line); border-bottom-color: var(--vg-header-line);
+}
 .vg-pane-rowhead th { text-align: center; cursor: pointer; }
 
 /* ---- header de coloană: titlu, indicator de sortare, butonul ⋮ */
@@ -503,3 +524,108 @@
 .vg-group-toggle[hidden] { display: none; }
 .vg-group-toggle:hover { border-color: var(--vg-accent); color: var(--vg-accent); }
 .vg th.vg-group.sel { background: var(--vg-sel-header); color: var(--vg-text); }
+
+/* =============================================================================================
+   Aspect: rânduri alternante, densitate, teme
+   ============================================================================================= */
+
+/* Rânduri alternante: un strat peste fundal, deci merge și peste celulele read-only / găsite. */
+.vg.vg-striped tr.vg-odd > td { box-shadow: inset 0 0 0 100vmax var(--vg-stripe); }
+.vg.vg-striped tr.vg-odd > td.vg-mh { box-shadow: none; }
+
+/* Densitate (înălțimile rândurilor vin din opțiunea density; aici textul și spațiile). */
+.vg.vg-density-compact { --vg-font: 12px/1.25 system-ui, -apple-system, "Segoe UI", sans-serif; --vg-cell-px: 6px; }
+.vg.vg-density-comfortable { --vg-font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; --vg-cell-px: 12px; }
+
+/* ---- modern: aerisit, fără linii verticale tari, antet discret, colțuri rotunjite */
+.vg.vg-theme-modern {
+  --vg-font: 13.5px/1.35 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --vg-bg: #ffffff; --vg-text: #1f2937; --vg-muted: #6b7280;
+  --vg-line: #e5e7eb; --vg-cell-line: #f1f2f4; --vg-row-line: #eef0f3; --vg-header-line: #e5e7eb;
+  --vg-header-bg: #f9fafb; --vg-header-text: #6b7280; --vg-header-weight: 600; --vg-header-size: 11.5px;
+  --vg-header-transform: uppercase; --vg-header-spacing: .04em;
+  --vg-accent: #4f46e5; --vg-sel-fill: rgba(79, 70, 229, .08); --vg-sel-header: #e0e7ff;
+  --vg-ro-bg: #f9fafb; --vg-stripe: rgba(15, 23, 42, .025); --vg-freeze-line: #c7cad1;
+  --vg-radius: 10px; --vg-border: 1px solid #e5e7eb; --vg-cell-px: 12px;
+}
+.vg.vg-theme-modern.vg-density-compact { --vg-cell-px: 8px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vg.vg-theme-modern {
+    --vg-bg: #111318; --vg-text: #e5e7eb; --vg-muted: #9ca3af;
+    --vg-line: #262a33; --vg-cell-line: #1c1f26; --vg-row-line: #1f232b; --vg-header-line: #262a33;
+    --vg-header-bg: #161920; --vg-header-text: #9ca3af;
+    --vg-accent: #818cf8; --vg-sel-fill: rgba(129, 140, 248, .14); --vg-sel-header: #272b4a;
+    --vg-ro-bg: #14161c; --vg-stripe: rgba(255, 255, 255, .025); --vg-border: 1px solid #262a33;
+  }
+}
+:root[data-theme="dark"] .vg.vg-theme-modern {
+  --vg-bg: #111318; --vg-text: #e5e7eb; --vg-muted: #9ca3af;
+  --vg-line: #262a33; --vg-cell-line: #1c1f26; --vg-row-line: #1f232b; --vg-header-line: #262a33;
+  --vg-header-bg: #161920; --vg-header-text: #9ca3af;
+  --vg-accent: #818cf8; --vg-sel-fill: rgba(129, 140, 248, .14); --vg-sel-header: #272b4a;
+  --vg-ro-bg: #14161c; --vg-stripe: rgba(255, 255, 255, .025); --vg-border: 1px solid #262a33;
+}
+
+/* ---- minimal: doar linii orizontale, antet fără fundal, ca un tabel de raport */
+.vg.vg-theme-minimal {
+  --vg-cell-line: transparent; --vg-header-line: transparent; --vg-row-line: #ececea;
+  --vg-header-bg: var(--vg-bg); --vg-header-text: #8a8984; --vg-header-weight: 600; --vg-header-size: 12px;
+  --vg-accent: #0f766e; --vg-sel-fill: rgba(15, 118, 110, .08); --vg-sel-header: #d6efec;
+  --vg-stripe: transparent; --vg-cell-px: 10px;
+}
+.vg.vg-theme-minimal .vg-pane-colhead tr:last-child th { border-bottom: 2px solid var(--vg-text); }
+.vg.vg-theme-minimal .vg-pane-rowhead th, .vg.vg-theme-minimal .vg-pane-corner { color: #b3b2ac; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vg.vg-theme-minimal {
+    --vg-row-line: #2a2a27; --vg-header-text: #8f8e88; --vg-accent: #2dd4bf; --vg-sel-fill: rgba(45, 212, 191, .12); --vg-sel-header: #173d39;
+  }
+}
+:root[data-theme="dark"] .vg.vg-theme-minimal {
+  --vg-row-line: #2a2a27; --vg-header-text: #8f8e88; --vg-accent: #2dd4bf; --vg-sel-fill: rgba(45, 212, 191, .12); --vg-sel-header: #173d39;
+}
+
+/* ---- excel: grilă clasică de foaie de calcul, accent verde, antete centrate */
+.vg.vg-theme-excel {
+  --vg-font: 13px/1.25 Calibri, Carlito, "Segoe UI", system-ui, sans-serif;
+  --vg-line: #d4d4d4; --vg-header-bg: #f3f3f3; --vg-header-text: #444444; --vg-header-weight: 400; --vg-header-align: center;
+  --vg-header-line: #c6c6c6; --vg-accent: #217346; --vg-accent-text: #ffffff;
+  --vg-sel-fill: rgba(33, 115, 70, .10); --vg-sel-header: #d3e6db; --vg-freeze-line: #9b9b9b; --vg-stripe: rgba(0, 0, 0, .03);
+  --vg-cell-px: 5px;
+}
+.vg.vg-theme-excel .vg-pane-colhead th .vg-h { justify-content: center; }
+.vg.vg-theme-excel .vg-pane-colhead th .vg-h-label { flex: 0 1 auto; }
+.vg.vg-theme-excel th.sel { border-bottom: 2px solid var(--vg-accent); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vg.vg-theme-excel {
+    --vg-line: #3a3a3a; --vg-header-bg: #2b2b2b; --vg-header-text: #cccccc; --vg-header-line: #444444;
+    --vg-accent: #3fae6a; --vg-sel-fill: rgba(63, 174, 106, .16); --vg-sel-header: #1f3b2b;
+  }
+}
+:root[data-theme="dark"] .vg.vg-theme-excel {
+  --vg-line: #3a3a3a; --vg-header-bg: #2b2b2b; --vg-header-text: #cccccc; --vg-header-line: #444444;
+  --vg-accent: #3fae6a; --vg-sel-fill: rgba(63, 174, 106, .16); --vg-sel-header: #1f3b2b;
+}
+
+/* =============================================================================================
+   Telefon / tabletă: ținte mai mari pentru deget, panouri care încap pe ecran
+   ============================================================================================= */
+@media (pointer: coarse) {
+  .vg-col-btn { opacity: 1; width: 24px; height: 26px; }          /* nu există hover */
+  .vg-col-resize { width: 14px; }
+  .vg-row-resize { height: 12px; }
+  .vg-fill-handle { width: 14px; height: 14px; margin: -3px 0 0 -3px; }
+  .vg-menu-item { padding: 11px 12px 11px 8px; }
+  .vg-dd-item { padding: 10px 12px; }
+  .vg-fp .vg-fp-list label { padding: 8px; }
+  .vg-group-toggle { width: 24px; height: 24px; }
+  .vg-search button, .vg-search input, .vg-search select { padding: 8px 10px; }
+}
+@media (max-width: 600px) {
+  .vg-fp { width: calc(100vw - 16px); }
+  .vg-comment { width: min(240px, calc(100vw - 16px)); }
+  .vg-dd-list { max-width: calc(100vw - 16px); }
+  .vg-search { flex-wrap: wrap; }
+  .vg-search-input { max-width: none; flex-basis: 100%; }
+  .vg-search-count { min-width: 0; }
+  .vg-menu { max-width: calc(100vw - 16px); }
+}
