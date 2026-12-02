@@ -1,0 +1,17 @@
+# Istoricul versiunilor
+
+## 0.1.2 (2026-12-02)
+
+- **Headere pe mai multe niveluri** (`nestedHeaders`): grupuri de coloane pe oricâte niveluri, restrângere −/+ (`collapsible`, `collapseGroup`, `collapsedGroups`), click pe un grup îi selectează coloanele, exportate în .xlsx ca rânduri de antet unite.
+- **Teme**: `theme: 'default' | 'modern' | 'minimal' | 'excel'`, fiecare cu mod întunecat; `setTheme()` pe loc; variabile CSS noi pentru linii, antet, spațiere, colțuri și contur, pentru teme proprii.
+- **Densitate** (`density: 'compact' | 'normal' | 'comfortable' | 'auto'`) și **rânduri alternante** (`striped`).
+- **Telefon / tabletă**: fără tastatură la atingere, a doua atingere editează celula, apăsare lungă = meniul contextual (și pe iOS), ținte mai mari pentru deget, panouri care încap pe ecrane înguste.
+- `headerHeight` implicit vine acum din densitate (30 px la `normal`, ca înainte).
+
+## 0.1.1 (2026-12-02)
+
+- Licența MIT.
+
+## 0.1.0 (2026-12-02)
+
+Prima versiune: randare virtualizată (1M+ rânduri), selecție, editare cu tipuri de coloane, clipboard, undo/redo, meniuri, sortare (și după mai multe coloane), filtre pe coloane, căutare, rânduri / coloane ascunse și mutate, lățimi și înălțimi, celule unite, completare automată, dropdown / autocomplete, comentarii, formule cu bară de formule, workbook cu foi, export și import CSV / XLSX, protecția modificărilor nesalvate, istoric de audit, fișiere pentru JavaScript simplu / Django.

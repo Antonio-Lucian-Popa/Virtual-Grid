@@ -1,6 +1,6 @@
 {
   "name": "virtual-grid",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Grid virtualizat fără dependențe (1M+ rânduri): selecție, editare, clipboard, undo, meniuri, sortare, panouri înghețate, formule, foi.",
   "type": "module",
   "main": "./index.js",
@@ -19,7 +19,8 @@
     "src/",
     "dist/",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "sideEffects": [
     "*.css"

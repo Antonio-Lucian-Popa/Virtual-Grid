@@ -1,4 +1,4 @@
-/*! virtual-grid v0.1.1 | MIT */
+/*! virtual-grid v0.1.2 | MIT */
 var vg = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
