@@ -1,5 +1,11 @@
 # Istoricul versiunilor
 
+## 0.1.3 (2026-12-02)
+
+- **Randarea celulelor**: `columns[i].renderer` (text, HTML, element sau `{ text | html | node, className, style, title }`, cu acces la celelalte coloane ale rândului prin `ctx.get()`) și renderere gata făcute în `renderers`: `badge`, `progress`, `link`, `image`, `stars`, `trend`; plus `escapeHtml` / `safeUrl`.
+- **Formatare condiționată**: opțiunea `conditionalFormats` și `setConditionalFormats()`: reguli `when` / `style` / `className` pe coloane sau pe tot rândul, bare de date (`dataBar`) și scale de culori (`colorScale`).
+- **Reparat**: `setDataAt()` redesenează acum toate celulele vizibile, deci formulele dependente și regulile pe rând se actualizează imediat.
+
 ## 0.1.2 (2026-12-02)
 
 - **Headere pe mai multe niveluri** (`nestedHeaders`): grupuri de coloane pe oricâte niveluri, restrângere −/+ (`collapsible`, `collapseGroup`, `collapsedGroups`), click pe un grup îi selectează coloanele, exportate în .xlsx ca rânduri de antet unite.

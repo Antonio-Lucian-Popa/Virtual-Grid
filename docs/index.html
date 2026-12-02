@@ -60,7 +60,7 @@
 <div class="wrap">
   <nav class="side" aria-label="Cuprins">
     <div class="brand">VirtualGrid</div>
-    <div class="ver">v0.1.2 · fără dependențe · MIT</div>
+    <div class="ver">v0.1.3 · fără dependențe · MIT</div>
     <h4>Început</h4>
     <a href="#intro">Ce este</a>
     <a href="#install">Instalare</a>
@@ -126,8 +126,8 @@
 <pre><code class="language-bash">npm install ../cale/către/virtual-grid</code></pre>
       <p>npm creează un link către folder, deci modificările din librărie se văd imediat în proiect.</p>
       <h3>2. Din repository-ul git</h3>
-<pre><code class="language-bash">npm install github:Antonio-Lucian-Popa/Virtual-Grid#v0.1.2</code></pre>
-      <p>Folosește un tag (<code>#v0.1.2</code>), ca proiectele să nu primească modificări fără să vrei.</p>
+<pre><code class="language-bash">npm install github:Antonio-Lucian-Popa/Virtual-Grid#v0.1.3</code></pre>
+      <p>Folosește un tag (<code>#v0.1.3</code>), ca proiectele să nu primească modificări fără să vrei.</p>
       <h3>3. Registru privat npm (GitHub Packages, Verdaccio, Azure Artifacts…)</h3>
 <pre><code class="language-bash">npm publish --registry https://REGISTRUL-TĂU
 npm install virtual-grid --registry https://REGISTRUL-TĂU</code></pre>
@@ -186,7 +186,7 @@ grid.on('change', ({ changes, source }) =&gt; save(changes));   // salvezi pe se
           <tr><td><code>virtual-grid.min.css</code></td><td>Stilurile (obligatoriu, cu oricare din fișierele JS).</td></tr>
         </tbody>
       </table>
-      <p>Fișierele se pot lua și de pe CDN, direct din GitHub, după ce creezi un tag (de ex. <code>v0.1.2</code>): <code>https://cdn.jsdelivr.net/gh/Antonio-Lucian-Popa/Virtual-Grid@v0.1.2/dist/virtual-grid.min.js</code>. Pentru aplicații interne e mai sigur să le pui în <code>static/</code>.</p>
+      <p>Fișierele se pot lua și de pe CDN, direct din GitHub, după ce creezi un tag (de ex. <code>v0.1.3</code>): <code>https://cdn.jsdelivr.net/gh/Antonio-Lucian-Popa/Virtual-Grid@v0.1.3/dist/virtual-grid.min.js</code>. Pentru aplicații interne e mai sigur să le pui în <code>static/</code>.</p>
 
       <h3>Fără cod de inițializare: atribute <code>data-*</code></h3>
 <pre><code class="language-html">{{ config|json_script:"comenzi-config" }}   {# Django: datele ajung în pagină în siguranță (fără XSS) #}

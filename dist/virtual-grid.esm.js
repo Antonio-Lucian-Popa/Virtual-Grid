@@ -1,4 +1,4 @@
-/*! virtual-grid v0.1.2 | MIT */
+/*! virtual-grid v0.1.3 | MIT */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
