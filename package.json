@@ -1,6 +1,6 @@
 {
   "name": "virtual-grid",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Grid virtualizat fără dependențe (1M+ rânduri): selecție, editare, clipboard, undo, meniuri, sortare, panouri înghețate, formule, foi.",
   "type": "module",
   "main": "./index.js",
@@ -18,7 +18,8 @@
     "index.js",
     "src/",
     "dist/",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": [
     "*.css"
@@ -28,10 +29,14 @@
     "dev": "python3 -m http.server 8765 --bind 127.0.0.1",
     "build": "node scripts/build.mjs"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "devDependencies": {
     "esbuild": "0.28.2"
   },
   "unpkg": "./dist/virtual-grid.min.js",
-  "jsdelivr": "./dist/virtual-grid.min.js"
+  "jsdelivr": "./dist/virtual-grid.min.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Antonio-Lucian-Popa/Virtual-Grid.git"
+  }
 }

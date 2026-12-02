@@ -109,3 +109,7 @@ npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
 - Operațiile pe celule (Delete, copy, paste, aliniere) sunt limitate la 100.000 de celule o dată.
 - Browserele limitează înălțimea unui element (~33M px Chrome, ~17,9M px Firefox).
 - Editarea rapidă pornește la `keydown`; tastaturile IME / mobile folosesc dublu-click, Enter sau F2.
+
+## Licență
+
+[MIT](LICENSE): poți folosi, modifica și distribui librăria, inclusiv în proiecte comerciale, cu condiția să păstrezi nota de copyright și textul licenței.
