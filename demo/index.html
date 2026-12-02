@@ -55,7 +55,7 @@
     <nav class="toc">
       <a href="#perf">1M rânduri</a><a href="#columns">Meniul coloanei</a><a href="#loading">Încărcare</a>
       <a href="#empty">Stare goală</a><a href="#frozen">Rânduri și coloane înghețate</a>
-      <a href="#save">Salvare, istoric, import</a><a href="#filters">Filtre, căutare, export</a><a href="#lists">Liste, completare, lățimi</a><a href="#merged">Celule unite</a><a href="#formulas">Formule</a><a href="#sheets">Foi (sheets)</a>
+      <a href="#save">Salvare, istoric, import</a><a href="#filters">Filtre, căutare, export</a><a href="#lists">Liste, completare, lățimi</a><a href="#nested">Headere pe niveluri</a><a href="#merged">Celule unite</a><a href="#formulas">Formule</a><a href="#sheets">Foi (sheets)</a>
     </nav>
   </header>
 
@@ -170,6 +170,14 @@
     <div class="hint">↖ Selectează „Sarcina 1” și trage pătrățelul albastru în jos: apar „Sarcina 2”, „Sarcina 3”… Click pe ▾ deschide lista; dublu-click pe marginea unui header potrivește lățimea.</div>
     <div class="row"><span class="status" id="lists-status"></span></div>
     <div id="lists-grid" class="grid" style="height:300px"></div>
+  </section>
+
+  <section id="nested">
+    <h2>Headere pe mai multe niveluri</h2>
+    <p class="sub">Două niveluri de grupuri deasupra titlurilor. „Contract” și „Plată” se pot restrânge la prima lor coloană cu butonul −/+. Click pe un grup îi selectează coloanele.</p>
+    <div class="hint">↖ Apasă − lângă „Contract”, apoi + ca să-l extinzi. Click pe „Plată” selectează cele trei coloane ale lui; ⋮ → Ascunde coloana rupe grupul fără să-l strice.</div>
+    <div class="row"><span class="status" id="nested-status"></span></div>
+    <div id="nested-grid" class="grid" style="height:320px"></div>
   </section>
 
   <section id="merged">
@@ -493,6 +501,21 @@
   listsGrid.on('columnresize', ({ columns }) => listsStatus(`Lățime: ${columns.map(c => `${listsGrid.columnDef(c).title} ${listsGrid.getColumnWidth(c)} px`).join(', ')}`));
   listsStatus();
   window.grids.lists = listsGrid;
+
+  // ---------------------------------------------------------------- headere pe niveluri
+  const nestedGrid = new VirtualGrid($('nested-grid'), {
+    data: staffWide(300),
+    columns: WIDE_COLUMNS,
+    locale: 'ro-RO',
+    frozen: { start: 1 },
+    nestedHeaders: [
+      [{ label: 'Angajat', colspan: 3 }, { label: 'Contract', colspan: 4, collapsible: true }, { label: 'Plată', colspan: 3, collapsible: true }],
+      [{ label: 'Persoană', colspan: 2 }, 'Locație', { label: 'Perioadă', colspan: 2 }, { label: 'Condiții', colspan: 2 }, 'Variabil', 'Cod', 'Fix'],
+    ],
+  });
+
+  nestedGrid.on('collapse', e => ($('nested-status').textContent = e.all ? 'Toate grupurile extinse.' : `„${e.label}” ${e.collapsed ? 'restrâns' : 'extins'}.`));
+  window.grids.nested = nestedGrid;
 
   // ---------------------------------------------------------------- celule unite
   // Raport de vânzări: rândurile 0–1 sunt antete (înghețate), regiunile sunt unite pe verticală.

@@ -2746,6 +2746,58 @@ function sheetToGrid(sheet, { headers = "auto", formulas = null } = {}) {
   };
 }
 
+// src/header-groups.js
+function normalizeHeaderLevels(nested, columnCount) {
+  if (!Array.isArray(nested)) {
+    return [];
+  }
+  return nested.filter(Array.isArray).map((items) => {
+    const groups = [];
+    const byPc = new Int32Array(columnCount).fill(-1);
+    let pc = 0;
+    for (const item of items) {
+      if (pc >= columnCount) {
+        break;
+      }
+      const it = typeof item === "object" && item !== null ? item : { label: item };
+      const span = Math.max(1, Math.min(Math.floor(Number(it.colspan) || 1), columnCount - pc));
+      const g = { label: String(it.label ?? ""), pc0: pc, pc1: pc + span - 1, collapsible: Boolean(it.collapsible) && span > 1 };
+      for (let k = g.pc0; k <= g.pc1; k++) {
+        byPc[k] = groups.length;
+      }
+      groups.push(g);
+      pc += span;
+    }
+    return { groups, byPc };
+  });
+}
+function headerRuns(level, c0, c1, pcAt) {
+  const runs = [];
+  for (let c = c0; c <= c1; c++) {
+    const g = level.byPc[pcAt(c)] ?? -1;
+    const last = runs[runs.length - 1];
+    if (last && g >= 0 && last.group === g && last.c1 === c - 1) {
+      last.c1 = c;
+    } else {
+      runs.push({ c0: c, c1: c, group: g });
+    }
+  }
+  return runs;
+}
+function collapsedColumns(levels, collapsed) {
+  const out = /* @__PURE__ */ new Set();
+  for (const key of collapsed) {
+    const [lv, gi] = key.split(":").map(Number);
+    const g = levels[lv]?.groups[gi];
+    if (g?.collapsible) {
+      for (let pc = g.pc0 + 1; pc <= g.pc1; pc++) {
+        out.add(pc);
+      }
+    }
+  }
+  return out;
+}
+
 // src/data.js
 var ArrayStore = class _ArrayStore {
   constructor(rows, keys) {
@@ -3134,6 +3186,10 @@ var VirtualGrid = class {
   // cache invers fizic → vizual
   #colMap = new IndexMap(0);
   #hiddenCols = /* @__PURE__ */ new Set();
+  #headerLevels = [];
+  // nivelurile de grupuri din header (normalizeHeaderLevels)
+  #collapsed = /* @__PURE__ */ new Set();
+  // grupuri restrânse: `${nivel}:${grup}`
   #colOrder = [];
   // toate coloanele (și cele ascunse), ca id-uri fizice, în ordinea de pe ecran
   #hiddenRows = /* @__PURE__ */ new Set();
@@ -3325,6 +3381,8 @@ var VirtualGrid = class {
     this.#sort = null;
     this.#hiddenCols = /* @__PURE__ */ new Set();
     this.#colOrder = this.#validOrder(merged.columnOrder, this.#columns.count);
+    this.#headerLevels = normalizeHeaderLevels(merged.nestedHeaders, this.#columns.count);
+    this.#collapsed = new Set((merged.collapsedGroups ?? []).map((g) => `${g.level}:${g.index}`));
     this.#hiddenRows = new Set((merged.hiddenRows ?? []).filter((id) => Number.isInteger(id) && id >= 0 && id < this.#rowOrder.nextId));
     this.#rowHeightsOverride = /* @__PURE__ */ new Map();
     this.#colMap = new IndexMap(this.#columns.count);
@@ -3662,7 +3720,8 @@ var VirtualGrid = class {
     }
   }
   #colsChanged(render = true) {
-    const ids = this.#colOrder.filter((pc) => !this.#hiddenCols.has(pc));
+    const folded = this.#collapsed.size ? collapsedColumns(this.#headerLevels, this.#collapsed) : null;
+    const ids = this.#colOrder.filter((pc) => !this.#hiddenCols.has(pc) && !folded?.has(pc));
     this.#colMap = indexMapFrom(ids);
     this.#colPos = null;
     this.#mergeIdx = null;
@@ -3816,7 +3875,7 @@ var VirtualGrid = class {
     const rows = this.#rows;
     const cols = this.#cols;
     const rhW = this.#rowHeaderWidth();
-    const hH = this.#opts.colHeaders ? this.#opts.headerHeight : 0;
+    const hH = this.#opts.colHeaders ? this.#opts.headerHeight * (1 + this.#headerLevels.length) : 0;
     const clientW = g.read(this.holder, "clientWidth");
     const clientH = g.read(this.holder, "clientHeight");
     const topH = rows.getOffset(R.top[1]);
@@ -4020,10 +4079,19 @@ var VirtualGrid = class {
       pane.table.style.width = `${L.rhW}px`;
     }
     if (pane.kind === "colhead") {
-      syncChildCount(pane.tbody, 1, () => document.createElement("tr"));
-      const tr = pane.tbody.firstElementChild;
+      const levels = this.#headerLevels;
+      const rowH = `${this.#opts.headerHeight}px`;
+      syncChildCount(pane.tbody, levels.length + 1, () => document.createElement("tr"));
+      levels.forEach((level, lv) => {
+        const gtr = pane.tbody.children[lv];
+        const runs = headerRuns(level, C.start, C.end, (c) => this.#colMap.get(c));
+        gtr.style.height = rowH;
+        syncChildCount(gtr, runs.length, () => this.#makeGroupCell());
+        runs.forEach((run, k) => this.#paintGroupCell(gtr.children[k], lv, run));
+      });
+      const tr = pane.tbody.children[levels.length];
       const nCols = C.end - C.start + 1;
-      tr.style.height = `${L.hH}px`;
+      tr.style.height = rowH;
       syncChildCount(tr, nCols, () => this.#makeHeaderCell());
       for (let j = 0; j < nCols; j++) {
         this.#paintHeader(tr.children[j], C.start + j);
@@ -4080,6 +4148,36 @@ var VirtualGrid = class {
       th.appendChild(grip);
     }
     return th;
+  }
+  #makeGroupCell() {
+    const th = document.createElement("th");
+    th.className = "vg-group";
+    th.innerHTML = '<div class="vg-h"><span class="vg-h-label"></span><button type="button" class="vg-group-toggle" tabindex="-1" hidden></button></div>';
+    th._key = -1;
+    return th;
+  }
+  #paintGroupCell(th, lv, run) {
+    const g = run.group >= 0 ? this.#headerLevels[lv].groups[run.group] : null;
+    const folded = g ? this.#collapsed.has(`${lv}:${run.group}`) : false;
+    const key = `${lv}|${run.group}|${run.c0}|${run.c1}|${folded}`;
+    if (th._key === key) {
+      return;
+    }
+    th._key = key;
+    th.colSpan = run.c1 - run.c0 + 1;
+    th.dataset.c0 = String(run.c0);
+    th.dataset.c1 = String(run.c1);
+    th.dataset.level = String(lv);
+    th.dataset.group = String(run.group);
+    th.querySelector(".vg-h-label").textContent = g?.label ?? "";
+    th.title = g?.label ?? "";
+    const btn = th.querySelector(".vg-group-toggle");
+    btn.hidden = !g?.collapsible;
+    if (g?.collapsible) {
+      btn.textContent = folded ? "+" : "\u2212";
+      btn.setAttribute("aria-label", folded ? `Extinde \u201E${g.label}\u201D` : `Restr\xE2nge \u201E${g.label}\u201D`);
+      btn.setAttribute("aria-expanded", String(!folded));
+    }
   }
   #makeHeaderCell() {
     const th = document.createElement("th");
@@ -4340,7 +4438,15 @@ var VirtualGrid = class {
     };
     for (const pane of this.#panes) {
       if (pane.kind === "colhead") {
-        const tr = pane.tbody.firstElementChild;
+        const tr = pane.tbody.lastElementChild;
+        for (let lv = 0; lv < this.#headerLevels.length; lv++) {
+          for (const gth of pane.tbody.children[lv]?.children ?? []) {
+            const c0 = Number(gth.dataset.c0);
+            const c1 = Number(gth.dataset.c1);
+            const hit = all.some((g) => g.c0 <= c1 && g.c1 >= c0);
+            gth.classList.toggle("sel", hit);
+          }
+        }
         for (const th of tr?.children ?? []) {
           const c = Number(th.dataset.col);
           const pc = this.#colMap.get(c);
@@ -4555,6 +4661,30 @@ var VirtualGrid = class {
     const hit = this.#hitTest(event.clientX, event.clientY);
     const { L } = hit;
     if (hit.x >= L.clientW || hit.y >= L.clientH) {
+      return;
+    }
+    const toggle = event.target.closest(".vg-group-toggle");
+    if (toggle) {
+      event.preventDefault();
+      const th = toggle.closest("th");
+      const lv = Number(th.dataset.level);
+      const gi = Number(th.dataset.group);
+      this.collapseGroup(lv, gi, !this.#collapsed.has(`${lv}:${gi}`));
+      return;
+    }
+    const groupTh = event.target.closest("th.vg-group");
+    if (groupTh) {
+      event.preventDefault();
+      this.#focusGrid();
+      const c0 = Number(groupTh.dataset.c0);
+      const c1 = Number(groupTh.dataset.c1);
+      const lastRow = this.#rowMap.length - 1;
+      if (event.shiftKey && this.#sel) {
+        const a = this.#sel.anchor.c;
+        this.#setSelection({ anchor: { r: 0, c: a }, focus: { r: lastRow, c: c1 >= a ? c1 : c0 } });
+      } else {
+        this.#setSelection({ anchor: { r: 0, c: c0 }, focus: { r: lastRow, c: c1 } });
+      }
       return;
     }
     const btn = event.target.closest(".vg-col-btn");
@@ -6250,8 +6380,24 @@ var VirtualGrid = class {
     if (cells > MAX_EXPORT_CELLS) {
       throw new RangeError(`Exportul ar avea ${cells.toLocaleString(this.#locale)} celule (maximum ${MAX_EXPORT_CELLS.toLocaleString(this.#locale)}). Export\u0103 o selec\u021Bie.`);
     }
-    const rows = headers ? [this.#exportHeaders(g)] : [];
-    const top = headers ? 1 : 0;
+    const groupRows = [];
+    const groupMerges = [];
+    if (headers) {
+      this.#headerLevels.forEach((level, lv) => {
+        const row = Array(g.c1 - g.c0 + 1).fill("");
+        for (const run of headerRuns(level, g.c0, g.c1, (c) => this.#colMap.get(c))) {
+          if (run.group >= 0) {
+            row[run.c0 - g.c0] = level.groups[run.group].label;
+            if (run.c1 > run.c0) {
+              groupMerges.push({ r0: lv, r1: lv, c0: run.c0 - g.c0, c1: run.c1 - g.c0 });
+            }
+          }
+        }
+        groupRows.push(row);
+      });
+    }
+    const rows = headers ? [...groupRows, this.#exportHeaders(g)] : [];
+    const top = headers ? 1 + groupRows.length : 0;
     for (let r = g.r0; r <= g.r1; r++) {
       const row = [];
       for (let c = g.c0; c <= g.c1; c++) {
@@ -6261,7 +6407,7 @@ var VirtualGrid = class {
       rows.push(row);
     }
     const fz = this.frozen;
-    const merges = this.#mi().list.filter((m) => m.r0 >= g.r0 && m.r1 <= g.r1 && m.c0 >= g.c0 && m.c1 <= g.c1).map((m) => ({ r0: m.r0 - g.r0 + top, r1: m.r1 - g.r0 + top, c0: m.c0 - g.c0, c1: m.c1 - g.c0 }));
+    const merges = this.#mi().list.filter((m) => m.r0 >= g.r0 && m.r1 <= g.r1 && m.c0 >= g.c0 && m.c1 <= g.c1).map((m) => ({ r0: m.r0 - g.r0 + top, r1: m.r1 - g.r0 + top, c0: m.c0 - g.c0, c1: m.c1 - g.c0 })).concat(groupMerges);
     return {
       name,
       rows,
@@ -6468,6 +6614,68 @@ var VirtualGrid = class {
     return null;
   }
   // ===========================================================================================
+  // Headere pe mai multe niveluri (ca nestedHeaders + collapsibleColumns)
+  // ===========================================================================================
+  /** Nivelurile de grupuri: [[{ label, columns: [pc0, pc1], collapsible, collapsed }]]. */
+  get nestedHeaders() {
+    return this.#headerLevels.map((level, lv) => level.groups.map((g, gi) => ({
+      label: g.label,
+      columns: [g.pc0, g.pc1],
+      collapsible: g.collapsible,
+      collapsed: this.#collapsed.has(`${lv}:${gi}`)
+    })));
+  }
+  /** Schimbă grupurile din header (același format ca opțiunea `nestedHeaders`; [] le scoate). */
+  setNestedHeaders(nested) {
+    this.#headerLevels = normalizeHeaderLevels(nested, this.#columns.count);
+    this.#collapsed = /* @__PURE__ */ new Set();
+    this.#colsChanged(false);
+    this.#resetBands();
+    this.render();
+  }
+  /**
+   * Restrânge (sau, cu `collapsed = false`, extinde) grupul `index` de pe nivelul `level`: rămâne
+   * vizibilă doar prima lui coloană. E o schimbare de vizualizare (fără undo), ca în Handsontable.
+   */
+  collapseGroup(level, index, collapsed = true) {
+    const g = this.#headerLevels[level]?.groups[index];
+    if (!g?.collapsible) {
+      return false;
+    }
+    const key = `${level}:${index}`;
+    if (collapsed === this.#collapsed.has(key)) {
+      return false;
+    }
+    if (collapsed) {
+      this.#collapsed.add(key);
+    } else {
+      this.#collapsed.delete(key);
+    }
+    this.#sel = null;
+    this.#extras = [];
+    this.#colsChanged();
+    this.#emit("collapse", { level, index, collapsed, label: g.label });
+    this.#emit("select", null);
+    return true;
+  }
+  /** Extinde toate grupurile restrânse. */
+  expandAllGroups() {
+    if (!this.#collapsed.size) {
+      return false;
+    }
+    this.#collapsed.clear();
+    this.#colsChanged();
+    this.#emit("collapse", { all: true, collapsed: false });
+    return true;
+  }
+  /** Grupurile restrânse, ca [{ level, index }] (pentru opțiunea `collapsedGroups`). */
+  get collapsedGroups() {
+    return [...this.#collapsed].map((k) => {
+      const [level, index] = k.split(":").map(Number);
+      return { level, index };
+    });
+  }
+  // ===========================================================================================
   // Lățimea coloanelor (ca manualColumnResize + autoColumnSize din Handsontable)
   // ===========================================================================================
   /** Lățimea coloanei vizuale `c`, în pixeli. */
@@ -6545,7 +6753,7 @@ var VirtualGrid = class {
     }
     const def2 = this.columnDef(c);
     const extra = CHOICE_TYPES.has(def2.type) ? 18 : 0;
-    const th = this.#root.querySelector(".vg-pane-colhead th");
+    const th = this.#root.querySelector(".vg-pane-colhead th[data-col]");
     ctx.font = view.getComputedStyle(th ?? this.#root).font;
     const head = ctx.measureText(def2.title).width + (this.#opts.columnMenu ? 26 : 4) + (this.#sort ? 12 : 0);
     return clamp(Math.ceil(Math.max(max + extra, head) + 18), MIN_COL_WIDTH, AUTOFIT_MAX_WIDTH);
@@ -10351,6 +10559,7 @@ export {
   buildContextMenu,
   clamp,
   clipToBand,
+  collapsedColumns,
   columnLetters,
   columnName,
   columnRef,
@@ -10377,6 +10586,7 @@ export {
   foldText,
   formatValue,
   formula_exports as formulas,
+  headerRuns,
   highlightFormula,
   historyKeyAction,
   indexMapFrom,
@@ -10390,6 +10600,7 @@ export {
   moveSelection,
   multiSortOrder,
   normalizeColumns,
+  normalizeHeaderLevels,
   normalizeRange,
   parseCSV,
   parseDate,

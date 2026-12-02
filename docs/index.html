@@ -89,6 +89,7 @@
     <a href="#resize">Lățimea coloanelor</a>
     <a href="#structure">Mutare, ascundere, înălțime</a>
     <a href="#comments">Comentarii</a>
+    <a href="#nested">Headere pe niveluri</a>
     <a href="#merged">Celule unite</a>
     <a href="#states">Încărcare și stare goală</a>
     <a href="#formulas">Formule</a>
@@ -408,6 +409,8 @@ columns: { count: 500, title: c =&gt; `Luna ${c + 1}`, type: () =&gt; 'numeric',
           <tr><td><code>manualRowResize</code></td><td><code>true</code></td><td>Mânerul de pe marginea de jos a header-ului de rând.</td></tr>
           <tr><td><code>columnOrder</code></td><td>–</td><td>Ordinea coloanelor ca indici în date (din <code>grid.columnOrder</code>).</td></tr>
           <tr><td><code>hiddenRows</code></td><td>–</td><td>Rânduri ascunse la pornire, ca indici în date (din <code>grid.hiddenRows</code>).</td></tr>
+          <tr><td><code>nestedHeaders</code></td><td>–</td><td>Niveluri de grupuri deasupra titlurilor coloanelor. Vezi <a href="#nested">Headere pe niveluri</a>.</td></tr>
+          <tr><td><code>collapsedGroups</code></td><td>–</td><td>Grupuri restrânse la pornire: <code>[{ level, index }]</code> (din <code>grid.collapsedGroups</code>).</td></tr>
           <tr><td><code>comments</code></td><td><code>true</code></td><td>Comentariile pe celule (meniul contextual, <kbd>Shift</kbd>+<kbd>F2</kbd>).</td></tr>
           <tr><td><code>cellComments</code></td><td>–</td><td>Comentarii la pornire: <code>[{ row, col, text }]</code> (indici în date, ca <code>grid.comments</code>).</td></tr>
           <tr><td><code>fillHandle</code></td><td><code>true</code></td><td>Pătrățelul de completare din colțul selecției.</td></tr>
@@ -673,6 +676,31 @@ grid.on('comment', e =&gt; …);</code></pre>
       </ul>
     </section>
 
+    <section id="nested">
+      <h2>Headere pe mai multe niveluri</h2>
+<pre><code class="language-js">new VirtualGrid(el, {
+  data,
+  columns,                                    // titlurile coloanelor = ultimul rând de header
+  nestedHeaders: [
+    [{ label: 'Angajat', colspan: 3 }, { label: 'Contract', colspan: 4, collapsible: true }, { label: 'Plată', colspan: 3 }],
+    [{ label: 'Persoană', colspan: 2 }, 'Locație', { label: 'Perioadă', colspan: 2 }, { label: 'Condiții', colspan: 2 }, 'Variabil', 'Cod', 'Fix'],
+  ],
+});
+
+grid.collapseGroup(0, 1);          // nivelul 0, grupul 1 („Contract”): rămâne doar prima coloană
+grid.collapseGroup(0, 1, false);   // extinde
+grid.expandAllGroups();
+grid.collapsedGroups;              // [{ level, index }]: le salvezi și le dai ca opțiunea collapsedGroups
+grid.setNestedHeaders([...]);      // schimbă grupurile ([] le scoate)
+grid.on('collapse', e =&gt; …);</code></pre>
+      <ul>
+        <li>Fiecare nivel e o listă de grupuri, de la stânga la dreapta: un text (o coloană) sau <code>{ label, colspan, collapsible }</code>. Nivelurile se scriu de sus în jos; sub ele rămân titlurile din <code>columns</code>. <b>Diferență față de Handsontable:</b> acolo ultimul nivel din <code>nestedHeaders</code> sunt chiar titlurile; aici titlurile vin din <code>columns</code>.</li>
+        <li>Click pe un grup îi selectează coloanele (cu <kbd>Shift</kbd>, extinde selecția până la ele). Butonul −/+ restrânge sau extinde grupurile <code>collapsible</code>; restrângerea e doar de vizualizare (fără undo), ca în Handsontable.</li>
+        <li>Grupurile sunt legate de coloanele din date: ascunderea unei coloane îngustează grupul, iar mutarea unei coloane în afara grupului îl rupe în bucăți, fiecare cu eticheta lui. Un grup tăiat de o linie de înghețare apare în ambele părți.</li>
+        <li>Exportul .xlsx scrie nivelurile ca rânduri de antet, cu celulele unite peste coloanele grupului și înghețate.</li>
+      </ul>
+    </section>
+
     <section id="merged">
       <h2>Celule unite</h2>
 <pre><code class="language-js">new VirtualGrid(el, {
@@ -865,6 +893,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>openEditor(mode?, text?)</code> · <code>commitEditor(move?)</code> · <code>cancelEditor()</code> · <code>editing</code></td><td>Editare din cod.</td></tr>
           <tr><td><code>clearSelection()</code> · <code>pasteMatrix(matrix)</code></td><td>Golire / lipire din cod.</td></tr>
           <tr><td><code>insertRows(at, count)</code> · <code>removeRows(rows?)</code></td><td>Rânduri (fără argument: rândurile selectate).</td></tr>
+          <tr><td><code>nestedHeaders</code> · <code>setNestedHeaders(levels)</code> · <code>collapseGroup(level, index, collapsed?)</code> · <code>expandAllGroups()</code> · <code>collapsedGroups</code></td><td>Headere pe niveluri.</td></tr>
           <tr><td><code>sortColumns(list)</code> · <code>addSortColumn(c, dir)</code></td><td>Sortare după mai multe coloane.</td></tr>
           <tr><td><code>getComment(r, c)</code> · <code>setComment(r, c, text)</code> · <code>removeComment(r, c)</code> · <code>openCommentEditor(r, c)</code> · <code>comments</code></td><td>Comentarii (pas de undo).</td></tr>
           <tr><td><code>sortColumn(c, dir)</code> · <code>sortState</code></td><td>Sortare (Promise; <code>false</code> dacă e refuzată din cauza unirilor).</td></tr>
@@ -911,6 +940,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>rowresize</code></td><td><code>{ rows }</code></td><td>Înălțimea unor rânduri s-a schimbat.</td></tr>
           <tr><td><code>freeze</code></td><td><code>{ top, bottom, start, end }</code></td><td>Înghețarea s-a schimbat.</td></tr>
           <tr><td><code>merge</code></td><td>lista <code>mergedCells</code></td><td>Unire, anulare, sau undo/redo care le schimbă.</td></tr>
+          <tr><td><code>collapse</code></td><td><code>{ level, index, collapsed, label } | { all: true }</code></td><td>Un grup din header s-a restrâns / extins.</td></tr>
           <tr><td><code>dirty</code></td><td><code>boolean</code></td><td>Grid-ul a devenit nesalvat / salvat.</td></tr>
           <tr><td><code>action</code></td><td><code>{ kind, label, source, undo, data, changes, rows }</code></td><td>Orice pas din istoricul de undo, și undo / redo (sursa pentru <code>AuditLog</code>).</td></tr>
           <tr><td><code>import</code></td><td><code>{ kind, sheet, rows, cols, … }</code></td><td>După <code>importData</code>.</td></tr>
@@ -1004,6 +1034,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
   src/unsaved.js        UnsavedChangesGuard (dialog, ciornă, Back)
   src/audit.js          AuditLog + AuditPanel
   src/dialog.js         dialog modal pe &lt;dialog&gt;
+  src/header-groups.js  headere pe niveluri: grupuri, bucăți, restrângere (pur)
   src/integrations.js   autoInit (data-*), bindToForm, saveChanges + CSRF
   src/global.js         intrarea pentru &lt;script src&gt; (window.vg)
   dist/                 fișierele construite (npm run build)

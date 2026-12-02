@@ -14,6 +14,7 @@ Grid de tip spreadsheet fără dependențe, construit după tehnicile din Handso
 | Date | array de array-uri, array de obiecte, generator `{ rows, value(r, c) }` sau store propriu `{ get, set }` |
 | Coloane | `text`, `numeric`, `date`, `checkbox`, `dropdown`, `autocomplete` (listă fixă sau sursă asincronă); `format` (Intl), `validator`, `readOnly`, `width`, `align` |
 | Lățimi | redimensionare din header (și pentru mai multe coloane odată), potrivire după conținut la dublu-click |
+| Headere pe niveluri | `nestedHeaders`: grupuri de coloane pe oricâte niveluri, restrângere −/+, click selectează grupul, exportate în .xlsx |
 | Comentarii | triunghi roșu, afișare la hover, editare din meniu sau Shift+F2, legate de date (rezistă la sortare) |
 | Modificări nesalvate | `isDirty` / `markSaved()`; `UnsavedChangesGuard`: dialogul browserului la refresh / închidere, dialog „Salvează / Nu salva / Rămâi” în aplicație, ciornă în localStorage recuperabilă după refresh |
 | Istoric (audit) | `AuditLog`: cine, când, ce celulă, din ce în ce (și undo / import); `AuditPanel` și „Istoricul celulei” în meniu |
@@ -72,7 +73,7 @@ Alte variante (git, registru privat, fără npm) și integrarea cu React / Vue /
 ## Dezvoltare
 
 ```bash
-npm test      # teste în Node: core, data, formula, merge, fill, filters, export, menu, import, import-grid
+npm test      # teste în Node: core, data, formula, merge, fill, filters, export, menu, import, import-grid, header-groups, dist
 npm run build # dist/: un singur fișier JS (script clasic + modul ES) și CSS
 npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
 ```

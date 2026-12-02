@@ -30,6 +30,7 @@ import { FilterPanel } from './filter-panel.js';
 import { toCSV, toXLSX } from './export.js';
 import { readXLSX, parseCSV, detectFormat } from './import.js';
 import { sheetToGrid } from './import-grid.js';
+import { normalizeHeaderLevels, headerRuns, collapsedColumns } from './header-groups.js';
 import {
   createStore, normalizeColumns, parseInput, formatValue, editText, makeComparator, multiSortOrder,
 } from './data.js';
@@ -154,6 +155,8 @@ const COL_GROUPS = ['start', 'body', 'end'];
  * @property {number[]} [hiddenRows] rânduri ascunse, ca indici fizici (din `grid.hiddenRows`)
  * @property {boolean} [comments=true] comentariile pe celule (meniu, Shift+F2, triunghiul roșu)
  * @property {Array<{row:number, col:number, text:string}>} [cellComments] comentarii la pornire (indici în date)
+ * @property {Array<Array<string|{label:string, colspan?:number, collapsible?:boolean}>>} [nestedHeaders]
+ *   niveluri de grupuri deasupra titlurilor coloanelor (vezi header-groups.js)
  * @property {number[]} [rowOrder] ordinea rândurilor ca id-uri fizice (din `grid.physicalRowOrder`)
  */
 
@@ -191,6 +194,8 @@ export class VirtualGrid {
   #rowPos = null; // cache invers fizic → vizual
   #colMap = new IndexMap(0);
   #hiddenCols = new Set();
+  #headerLevels = []; // nivelurile de grupuri din header (normalizeHeaderLevels)
+  #collapsed = new Set(); // grupuri restrânse: `${nivel}:${grup}`
   #colOrder = []; // toate coloanele (și cele ascunse), ca id-uri fizice, în ordinea de pe ecran
   #hiddenRows = new Set(); // rânduri ascunse (id-uri fizice)
   #orderPos = null; // cache invers: id fizic → poziția în ordinea completă a rândurilor
@@ -376,6 +381,8 @@ export class VirtualGrid {
     this.#sort = null;
     this.#hiddenCols = new Set();
     this.#colOrder = this.#validOrder(merged.columnOrder, this.#columns.count);
+    this.#headerLevels = normalizeHeaderLevels(merged.nestedHeaders, this.#columns.count);
+    this.#collapsed = new Set((merged.collapsedGroups ?? []).map(g => `${g.level}:${g.index}`));
     this.#hiddenRows = new Set((merged.hiddenRows ?? []).filter(id => Number.isInteger(id) && id >= 0 && id < this.#rowOrder.nextId));
     this.#rowHeightsOverride = new Map();
     this.#colMap = new IndexMap(this.#columns.count);
@@ -798,7 +805,8 @@ export class VirtualGrid {
   }
 
   #colsChanged(render = true) {
-    const ids = this.#colOrder.filter(pc => !this.#hiddenCols.has(pc));
+    const folded = this.#collapsed.size ? collapsedColumns(this.#headerLevels, this.#collapsed) : null;
+    const ids = this.#colOrder.filter(pc => !this.#hiddenCols.has(pc) && !folded?.has(pc));
 
     this.#colMap = indexMapFrom(ids);
     this.#colPos = null;
@@ -982,7 +990,8 @@ export class VirtualGrid {
     const rows = this.#rows;
     const cols = this.#cols;
     const rhW = this.#rowHeaderWidth();
-    const hH = this.#opts.colHeaders ? this.#opts.headerHeight : 0;
+    // Un rând de header pentru fiecare nivel de grupuri, plus rândul cu titlurile coloanelor.
+    const hH = this.#opts.colHeaders ? this.#opts.headerHeight * (1 + this.#headerLevels.length) : 0;
     const clientW = g.read(this.holder, 'clientWidth');
     const clientH = g.read(this.holder, 'clientHeight');
     const topH = rows.getOffset(R.top[1]);
@@ -1216,11 +1225,23 @@ export class VirtualGrid {
     }
 
     if (pane.kind === 'colhead') {
-      syncChildCount(pane.tbody, 1, () => document.createElement('tr'));
-      const tr = pane.tbody.firstElementChild;
+      const levels = this.#headerLevels;
+      const rowH = `${this.#opts.headerHeight}px`;
+
+      syncChildCount(pane.tbody, levels.length + 1, () => document.createElement('tr'));
+      // Nivelurile de grupuri: o celulă (colSpan) pe fiecare bucată de coloane vecine din același grup.
+      levels.forEach((level, lv) => {
+        const gtr = pane.tbody.children[lv];
+        const runs = headerRuns(level, C.start, C.end, c => this.#colMap.get(c));
+
+        gtr.style.height = rowH;
+        syncChildCount(gtr, runs.length, () => this.#makeGroupCell());
+        runs.forEach((run, k) => this.#paintGroupCell(gtr.children[k], lv, run));
+      });
+      const tr = pane.tbody.children[levels.length];
       const nCols = C.end - C.start + 1;
 
-      tr.style.height = `${L.hH}px`;
+      tr.style.height = rowH;
       syncChildCount(tr, nCols, () => this.#makeHeaderCell());
       for (let j = 0; j < nCols; j++) {
         this.#paintHeader(tr.children[j], C.start + j);
@@ -1291,6 +1312,42 @@ export class VirtualGrid {
     }
 
     return th;
+  }
+
+  #makeGroupCell() {
+    const th = document.createElement('th');
+
+    th.className = 'vg-group';
+    th.innerHTML = '<div class="vg-h"><span class="vg-h-label"></span><button type="button" class="vg-group-toggle" tabindex="-1" hidden></button></div>';
+    th._key = -1;
+
+    return th;
+  }
+
+  #paintGroupCell(th, lv, run) {
+    const g = run.group >= 0 ? this.#headerLevels[lv].groups[run.group] : null;
+    const folded = g ? this.#collapsed.has(`${lv}:${run.group}`) : false;
+    const key = `${lv}|${run.group}|${run.c0}|${run.c1}|${folded}`;
+
+    if (th._key === key) {
+      return;
+    }
+    th._key = key;
+    th.colSpan = run.c1 - run.c0 + 1;
+    th.dataset.c0 = String(run.c0);
+    th.dataset.c1 = String(run.c1);
+    th.dataset.level = String(lv);
+    th.dataset.group = String(run.group);
+    th.querySelector('.vg-h-label').textContent = g?.label ?? '';
+    th.title = g?.label ?? '';
+    const btn = th.querySelector('.vg-group-toggle');
+
+    btn.hidden = !g?.collapsible;
+    if (g?.collapsible) {
+      btn.textContent = folded ? '+' : '−';
+      btn.setAttribute('aria-label', folded ? `Extinde „${g.label}”` : `Restrânge „${g.label}”`);
+      btn.setAttribute('aria-expanded', String(!folded));
+    }
   }
 
   #makeHeaderCell() {
@@ -1608,8 +1665,18 @@ export class VirtualGrid {
 
     for (const pane of this.#panes) {
       if (pane.kind === 'colhead') {
-        const tr = pane.tbody.firstElementChild;
+        const tr = pane.tbody.lastElementChild;
 
+        // Grupurile: „sel” când zona selectată atinge coloanele lor.
+        for (let lv = 0; lv < this.#headerLevels.length; lv++) {
+          for (const gth of pane.tbody.children[lv]?.children ?? []) {
+            const c0 = Number(gth.dataset.c0);
+            const c1 = Number(gth.dataset.c1);
+            const hit = all.some(g => g.c0 <= c1 && g.c1 >= c0);
+
+            gth.classList.toggle('sel', hit);
+          }
+        }
         for (const th of tr?.children ?? []) {
           const c = Number(th.dataset.col);
           const pc = this.#colMap.get(c);
@@ -1863,6 +1930,38 @@ export class VirtualGrid {
 
     // Click pe scrollbar: nu e o celulă.
     if (hit.x >= L.clientW || hit.y >= L.clientH) {
+      return;
+    }
+    const toggle = event.target.closest('.vg-group-toggle');
+
+    if (toggle) {
+      event.preventDefault();
+      const th = toggle.closest('th');
+      const lv = Number(th.dataset.level);
+      const gi = Number(th.dataset.group);
+
+      this.collapseGroup(lv, gi, !this.#collapsed.has(`${lv}:${gi}`));
+
+      return;
+    }
+    const groupTh = event.target.closest('th.vg-group');
+
+    if (groupTh) {
+      // Click pe un grup: selectează coloanele lui (cu Shift, extinde selecția până la ele).
+      event.preventDefault();
+      this.#focusGrid();
+      const c0 = Number(groupTh.dataset.c0);
+      const c1 = Number(groupTh.dataset.c1);
+      const lastRow = this.#rowMap.length - 1;
+
+      if (event.shiftKey && this.#sel) {
+        const a = this.#sel.anchor.c;
+
+        this.#setSelection({ anchor: { r: 0, c: a }, focus: { r: lastRow, c: c1 >= a ? c1 : c0 } });
+      } else {
+        this.#setSelection({ anchor: { r: 0, c: c0 }, focus: { r: lastRow, c: c1 } });
+      }
+
       return;
     }
     const btn = event.target.closest('.vg-col-btn');
@@ -3892,8 +3991,27 @@ export class VirtualGrid {
     if (cells > MAX_EXPORT_CELLS) {
       throw new RangeError(`Exportul ar avea ${cells.toLocaleString(this.#locale)} celule (maximum ${MAX_EXPORT_CELLS.toLocaleString(this.#locale)}). Exportă o selecție.`);
     }
-    const rows = headers ? [this.#exportHeaders(g)] : [];
-    const top = headers ? 1 : 0;
+    // Nivelurile de grupuri devin rânduri de antet, cu celule unite peste coloanele lor.
+    const groupRows = [];
+    const groupMerges = [];
+
+    if (headers) {
+      this.#headerLevels.forEach((level, lv) => {
+        const row = Array(g.c1 - g.c0 + 1).fill('');
+
+        for (const run of headerRuns(level, g.c0, g.c1, c => this.#colMap.get(c))) {
+          if (run.group >= 0) {
+            row[run.c0 - g.c0] = level.groups[run.group].label;
+            if (run.c1 > run.c0) {
+              groupMerges.push({ r0: lv, r1: lv, c0: run.c0 - g.c0, c1: run.c1 - g.c0 });
+            }
+          }
+        }
+        groupRows.push(row);
+      });
+    }
+    const rows = headers ? [...groupRows, this.#exportHeaders(g)] : [];
+    const top = headers ? 1 + groupRows.length : 0;
 
     for (let r = g.r0; r <= g.r1; r++) {
       const row = [];
@@ -3908,7 +4026,8 @@ export class VirtualGrid {
     const fz = this.frozen;
     const merges = this.#mi().list
       .filter(m => m.r0 >= g.r0 && m.r1 <= g.r1 && m.c0 >= g.c0 && m.c1 <= g.c1)
-      .map(m => ({ r0: m.r0 - g.r0 + top, r1: m.r1 - g.r0 + top, c0: m.c0 - g.c0, c1: m.c1 - g.c0 }));
+      .map(m => ({ r0: m.r0 - g.r0 + top, r1: m.r1 - g.r0 + top, c0: m.c0 - g.c0, c1: m.c1 - g.c0 }))
+      .concat(groupMerges);
 
     return {
       name,
@@ -4140,6 +4259,76 @@ export class VirtualGrid {
   }
 
   // ===========================================================================================
+  // Headere pe mai multe niveluri (ca nestedHeaders + collapsibleColumns)
+  // ===========================================================================================
+
+  /** Nivelurile de grupuri: [[{ label, columns: [pc0, pc1], collapsible, collapsed }]]. */
+  get nestedHeaders() {
+    return this.#headerLevels.map((level, lv) => level.groups.map((g, gi) => ({
+      label: g.label, columns: [g.pc0, g.pc1], collapsible: g.collapsible, collapsed: this.#collapsed.has(`${lv}:${gi}`),
+    })));
+  }
+
+  /** Schimbă grupurile din header (același format ca opțiunea `nestedHeaders`; [] le scoate). */
+  setNestedHeaders(nested) {
+    this.#headerLevels = normalizeHeaderLevels(nested, this.#columns.count);
+    this.#collapsed = new Set();
+    this.#colsChanged(false);
+    this.#resetBands();
+    this.render();
+  }
+
+  /**
+   * Restrânge (sau, cu `collapsed = false`, extinde) grupul `index` de pe nivelul `level`: rămâne
+   * vizibilă doar prima lui coloană. E o schimbare de vizualizare (fără undo), ca în Handsontable.
+   */
+  collapseGroup(level, index, collapsed = true) {
+    const g = this.#headerLevels[level]?.groups[index];
+
+    if (!g?.collapsible) {
+      return false;
+    }
+    const key = `${level}:${index}`;
+
+    if (collapsed === this.#collapsed.has(key)) {
+      return false;
+    }
+    if (collapsed) {
+      this.#collapsed.add(key);
+    } else {
+      this.#collapsed.delete(key);
+    }
+    this.#sel = null;
+    this.#extras = [];
+    this.#colsChanged();
+    this.#emit('collapse', { level, index, collapsed, label: g.label });
+    this.#emit('select', null);
+
+    return true;
+  }
+
+  /** Extinde toate grupurile restrânse. */
+  expandAllGroups() {
+    if (!this.#collapsed.size) {
+      return false;
+    }
+    this.#collapsed.clear();
+    this.#colsChanged();
+    this.#emit('collapse', { all: true, collapsed: false });
+
+    return true;
+  }
+
+  /** Grupurile restrânse, ca [{ level, index }] (pentru opțiunea `collapsedGroups`). */
+  get collapsedGroups() {
+    return [...this.#collapsed].map((k) => {
+      const [level, index] = k.split(':').map(Number);
+
+      return { level, index };
+    });
+  }
+
+  // ===========================================================================================
   // Lățimea coloanelor (ca manualColumnResize + autoColumnSize din Handsontable)
   // ===========================================================================================
 
@@ -4235,7 +4424,7 @@ export class VirtualGrid {
     }
     const def = this.columnDef(c);
     const extra = CHOICE_TYPES.has(def.type) ? 18 : 0;
-    const th = this.#root.querySelector('.vg-pane-colhead th');
+    const th = this.#root.querySelector('.vg-pane-colhead th[data-col]');
 
     ctx.font = view.getComputedStyle(th ?? this.#root).font;
     const head = ctx.measureText(def.title).width + (this.#opts.columnMenu ? 26 : 4) + (this.#sort ? 12 : 0);

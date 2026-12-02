@@ -491,3 +491,15 @@
 .vg-audit-empty { padding: 12px; color: var(--vg-muted, #6b6b66); }
 .vg-audit-cell { min-width: 300px; }
 .vg-audit-cell .vg-audit-row { padding: 6px 0; }
+
+/* ---- headere pe mai multe niveluri: grupurile de deasupra titlurilor */
+.vg-pane-colhead th.vg-group { text-align: center; cursor: pointer; }
+.vg-pane-colhead th.vg-group .vg-h { justify-content: center; }
+.vg-pane-colhead th.vg-group .vg-h-label { flex: 0 1 auto; font-weight: 600; }
+.vg-group-toggle {
+  flex: none; width: 16px; height: 16px; padding: 0; margin-left: 4px; border: 1px solid var(--vg-line); border-radius: 3px;
+  background: var(--vg-bg); color: var(--vg-text); font: 12px/1 system-ui, sans-serif; cursor: pointer;
+}
+.vg-group-toggle[hidden] { display: none; }
+.vg-group-toggle:hover { border-color: var(--vg-accent); color: var(--vg-accent); }
+.vg th.vg-group.sel { background: var(--vg-sel-header); color: var(--vg-text); }
