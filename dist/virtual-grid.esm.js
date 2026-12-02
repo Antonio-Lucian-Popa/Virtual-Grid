@@ -2798,6 +2798,152 @@ function collapsedColumns(levels, collapsed) {
   return out;
 }
 
+// src/renderers.js
+var renderers_exports = {};
+__export(renderers_exports, {
+  badge: () => badge,
+  escapeHtml: () => escapeHtml,
+  image: () => image,
+  link: () => link,
+  mixColors: () => mixColors,
+  progress: () => progress,
+  safeUrl: () => safeUrl,
+  scaleStyle: () => scaleStyle,
+  stars: () => stars,
+  styleToCss: () => styleToCss,
+  trend: () => trend
+});
+var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+var escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ESC[ch]);
+function safeUrl(url, { images = false } = {}) {
+  const raw = String(url ?? "").trim();
+  const u = raw.replace(/[\u0000-\u0020\u007f]/g, "");
+  if (!u) {
+    return null;
+  }
+  if (/^(https?:|mailto:|tel:)/i.test(u) || /^[/?#.]/.test(u) || !/^[a-z][a-z0-9+.-]*:/i.test(u)) {
+    return raw;
+  }
+  if (images && /^data:image\/(png|jpe?g|gif|webp|avif);/i.test(u)) {
+    return raw;
+  }
+  return null;
+}
+function styleToCss(style) {
+  if (!style) {
+    return "";
+  }
+  let css = "";
+  for (const [k, v] of Object.entries(style)) {
+    if (v === null || v === void 0 || v === "") {
+      continue;
+    }
+    const value = String(v);
+    if (/[;{}]|url\s*\(|expression\s*\(/i.test(value)) {
+      continue;
+    }
+    const prop = k.startsWith("--") ? k : k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+    css += `${prop}:${value};`;
+  }
+  return css;
+}
+var BADGE_COLORS = ["gray", "blue", "green", "amber", "red", "purple", "teal", "pink"];
+function badge({ colors = {}, fallback = "gray" } = {}) {
+  return (value, ctx) => {
+    if (value === "" || value === null || value === void 0) {
+      return "";
+    }
+    const color = (typeof colors === "function" ? colors(value, ctx) : colors[value]) ?? fallback;
+    const named = BADGE_COLORS.includes(color);
+    const style = named ? "" : ` style="--vg-badge:${escapeHtml(color)}"`;
+    return { html: `<span class="vg-badge${named ? ` vg-badge-${color}` : ""}"${style}>${escapeHtml(ctx.text)}</span>` };
+  };
+}
+function progress({ max = 100, color = null, showValue = true } = {}) {
+  return (value) => {
+    const n = Number(value);
+    if (value === "" || value === null || !Number.isFinite(n)) {
+      return "";
+    }
+    const pct = Math.max(0, Math.min(100, n / max * 100));
+    const bar = color ? ` style="width:${pct.toFixed(1)}%;background:${escapeHtml(color)}"` : ` style="width:${pct.toFixed(1)}%"`;
+    return {
+      html: `<span class="vg-progress"><span class="vg-progress-track"><span class="vg-progress-bar"${bar}></span></span>${showValue ? `<span class="vg-progress-val">${Math.round(pct)}%</span>` : ""}</span>`,
+      title: `${Math.round(pct)}%`
+    };
+  };
+}
+function link({ href = (v) => v, text = null, newTab = true } = {}) {
+  return (value, ctx) => {
+    const url = safeUrl(href(value, ctx));
+    if (!url) {
+      return ctx.text;
+    }
+    const label = text ? text(value, ctx) : ctx.text;
+    const target = newTab ? ' target="_blank" rel="noopener noreferrer"' : "";
+    return { html: `<a class="vg-link" href="${escapeHtml(url)}"${target}>${escapeHtml(label)}</a>` };
+  };
+}
+function image({ src = (v) => v, height = 20, rounded = false, alt = "" } = {}) {
+  return (value, ctx) => {
+    const url = safeUrl(src(value, ctx), { images: true });
+    if (!url) {
+      return "";
+    }
+    return { html: `<img class="vg-img${rounded ? " vg-img-round" : ""}" src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" height="${Number(height) || 20}" loading="lazy" decoding="async">` };
+  };
+}
+function stars({ max = 5 } = {}) {
+  return (value) => {
+    const n = Math.max(0, Math.min(max, Math.round(Number(value) || 0)));
+    return value === "" ? "" : { html: `<span class="vg-stars" aria-label="${n} din ${max}">${"\u2605".repeat(n)}<span class="vg-stars-off">${"\u2605".repeat(max - n)}</span></span>` };
+  };
+}
+function trend({ positive = "green", negative = "red" } = {}) {
+  return (value, ctx) => {
+    const n = Number(value);
+    if (value === "" || !Number.isFinite(n)) {
+      return ctx.text;
+    }
+    const cls = n > 0 ? `vg-trend vg-trend-${positive}` : n < 0 ? `vg-trend vg-trend-${negative}` : "vg-trend";
+    const arrow = n > 0 ? "\u25B2" : n < 0 ? "\u25BC" : "\u2022";
+    return { html: `<span class="${cls}">${arrow} ${escapeHtml(ctx.text)}</span>` };
+  };
+}
+var hex = (c) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(c).trim());
+  return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null;
+};
+function mixColors(colors, t) {
+  const stops = colors.map(hex);
+  if (stops.some((s) => !s)) {
+    return colors[0];
+  }
+  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(x));
+  const f = x - i;
+  const rgb = stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * f));
+  return `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+function scaleStyle(rule, value, stats) {
+  const n = typeof value === "number" ? value : Number(value);
+  if (value === "" || value === null || !Number.isFinite(n) || !stats || stats.max === stats.min && rule.type === "colorScale") {
+    return null;
+  }
+  const min = rule.min ?? stats.min;
+  const max = rule.max ?? stats.max;
+  const t = max === min ? 1 : (n - min) / (max - min);
+  if (rule.type === "colorScale") {
+    return { background: mixColors(rule.colors ?? ["#f8d7da", "#fff3cd", "#d4edda"], t) };
+  }
+  if (rule.type === "dataBar") {
+    const pct = (Math.max(0, Math.min(1, t)) * 100).toFixed(1);
+    const color = rule.color ?? "rgba(59, 130, 246, .35)";
+    return { backgroundImage: `linear-gradient(to right, ${color} ${pct}%, transparent ${pct}%)` };
+  }
+  return null;
+}
+
 // src/data.js
 var ArrayStore = class _ArrayStore {
   constructor(rows, keys) {
@@ -2906,6 +3052,8 @@ function normalizeColumns(columns, fallbackCount = 0) {
           readOnly: pick("readOnly", pc),
           validator: pick("validator", pc),
           source: pick("source", pc),
+          renderer: pick("renderer", pc),
+          className: pick("className", pc),
           strict: pick("strict", pc),
           data: pick("data", pc)
         }, pc));
@@ -3138,17 +3286,17 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1e3);
 }
 var ROW_GROUPS = ["top", "body", "bottom"];
-var escapeHtml = (s) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+var escapeHtml2 = (s) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 function highlightFormula(formulas, text) {
   const { refs } = formulas.parseFormula(text);
   let html = "";
   let pos = 0;
   refs.forEach((ref, i) => {
-    html += escapeHtml(text.slice(pos, ref.start));
-    html += `<span class="vg-ref-text" data-color="${i % 6}">${escapeHtml(text.slice(ref.start, ref.end))}</span>`;
+    html += escapeHtml2(text.slice(pos, ref.start));
+    html += `<span class="vg-ref-text" data-color="${i % 6}">${escapeHtml2(text.slice(ref.start, ref.end))}</span>`;
     pos = ref.end;
   });
-  return `${html + escapeHtml(text.slice(pos))}\u200B`;
+  return `${html + escapeHtml2(text.slice(pos))}\u200B`;
 }
 var COL_GROUPS = ["start", "body", "end"];
 var VirtualGrid = class {
@@ -3194,6 +3342,14 @@ var VirtualGrid = class {
   #hiddenCols = /* @__PURE__ */ new Set();
   #headerLevels = [];
   // nivelurile de grupuri din header (normalizeHeaderLevels)
+  #ruleSpecs = [];
+  // conditionalFormats, cum le-a dat aplicația
+  #rules = [];
+  // aceleași, cu coloanele rezolvate la indici fizici: { pcs: Set|null, … }
+  #rulesByPc = /* @__PURE__ */ new Map();
+  #colStats = /* @__PURE__ */ new Map();
+  // pc → { min, max } pentru colorScale / dataBar
+  #rendererErrors = /* @__PURE__ */ new Set();
   #collapsed = /* @__PURE__ */ new Set();
   // grupuri restrânse: `${nivel}:${grup}`
   #colOrder = [];
@@ -3395,6 +3551,7 @@ var VirtualGrid = class {
     this.#hiddenCols = /* @__PURE__ */ new Set();
     this.#colOrder = this.#validOrder(merged.columnOrder, this.#columns.count);
     this.#headerLevels = normalizeHeaderLevels(merged.nestedHeaders, this.#columns.count);
+    this.#setRules(merged.conditionalFormats ?? []);
     this.#collapsed = new Set((merged.collapsedGroups ?? []).map((g) => `${g.level}:${g.index}`));
     this.#hiddenRows = new Set((merged.hiddenRows ?? []).filter((id) => Number.isInteger(id) && id >= 0 && id < this.#rowOrder.nextId));
     this.#rowHeightsOverride = /* @__PURE__ */ new Map();
@@ -3449,7 +3606,7 @@ var VirtualGrid = class {
     this.#beginStep("modificare", source);
     const accepted = this.#write(r, c, String(text));
     this.#endStep();
-    this.#repaintCell(r, c);
+    this.#repaintAll();
     return accepted !== false;
   }
   /** Toate valorile vizibile, ca matrice (pentru export). Atenție la 1M rânduri. */
@@ -3722,6 +3879,7 @@ var VirtualGrid = class {
     }
     this.#rowPos = null;
     this.#orderPos = null;
+    this.#colStats.clear();
     this.#aliveRows = null;
     this.#mergeIdx = null;
     this.#rows = this.#buildRowCache();
@@ -4207,15 +4365,15 @@ var VirtualGrid = class {
     const def2 = this.#columns.def(pc);
     const at = this.#sort ? this.#sort.findIndex((s) => s.pc === pc) : -1;
     const sortDir = at >= 0 ? this.#sort[at].dir : "";
-    const badge = at >= 0 && this.#sort.length > 1 ? String(at + 1) : "";
-    const key = `${pc}|${sortDir}${badge}|${def2.title}`;
+    const badge2 = at >= 0 && this.#sort.length > 1 ? String(at + 1) : "";
+    const key = `${pc}|${sortDir}${badge2}|${def2.title}`;
     if (th._key === key) {
       return;
     }
     th._key = key;
     th.dataset.col = String(c);
     th.querySelector(".vg-h-label").textContent = def2.title;
-    th.querySelector(".vg-h-sort").textContent = (sortDir === "asc" ? "\u25B2" : sortDir === "desc" ? "\u25BC" : "") + badge;
+    th.querySelector(".vg-h-sort").textContent = (sortDir === "asc" ? "\u25B2" : sortDir === "desc" ? "\u25BC" : "") + badge2;
     th.setAttribute("aria-sort", sortDir === "asc" ? "ascending" : sortDir === "desc" ? "descending" : "none");
   }
   /** Cheia de „paint”: id-urile fizice, ca un rând doar mutat (insert deasupra) să nu fie repictat. */
@@ -5328,6 +5486,7 @@ var VirtualGrid = class {
   /** Repictează tot ce e în DOM (după scrieri care pot schimba formule). */
   #repaintAll() {
     this.#formulaCache.clear();
+    this.#colStats.clear();
     for (const pane of this.#panes) {
       for (const td of pane.tbody?.getElementsByTagName("td") ?? []) {
         td._key = -1;
@@ -7988,18 +8147,220 @@ var VirtualGrid = class {
     const key = this.#cellKey(r, c);
     if (!m) {
       setSpan(1, 1);
-      return paint(td, key, this.#displayText(r, c), this.#cellClass(r, c));
+      if (td._key === key) {
+        return false;
+      }
+      const p = this.#rowMap.get(r);
+      const pc = this.#colMap.get(c);
+      const text2 = this.#displayText(r, c);
+      return this.#paintCell(td, key, text2, this.#cellClass(r, c), this.#richFor(r, c, p, pc, text2));
     }
     const r0 = Math.max(m.r0, R.start);
     const c0 = Math.max(m.c0, C.start);
     if (r !== r0 || c !== c0) {
       setSpan(1, 1);
-      return paint(td, `h${key}`, "", "vg-mh");
+      return this.#paintCell(td, `h${key}`, "", "vg-mh", null);
     }
     setSpan(Math.min(m.r1, R.end) - r + 1, Math.min(m.c1, C.end) - c + 1);
     const real = r === m.r0 && c === m.c0;
-    const text = real ? this.#displayPhysical(this.#rowMap.get(m.r0), m.pc0) : "";
-    return paint(td, `m${key}:${real ? 1 : 0}`, text, `${this.#cellClass(m.r0, m.c0)} vg-merged`);
+    const mkey = `m${key}:${real ? 1 : 0}`;
+    if (td._key === mkey) {
+      return false;
+    }
+    const p0 = this.#rowMap.get(m.r0);
+    const text = real ? this.#displayPhysical(p0, m.pc0) : "";
+    return this.#paintCell(td, mkey, text, `${this.#cellClass(m.r0, m.c0)} vg-merged`, real ? this.#richFor(m.r0, m.c0, p0, m.pc0, text) : null);
+  }
+  /**
+   * Pictează o celulă: text simplu (calea rapidă, un nod de text) sau conținut bogat (renderer /
+   * formatare condiționată). Nodurile sunt refolosite la scroll, deci tot ce pune o celulă
+   * (HTML, stil, title) e curățat când același <td> ajunge să afișeze altă celulă.
+   */
+  #paintCell(td, key, text, cls, rich) {
+    if (td._key === key) {
+      return false;
+    }
+    td._key = key;
+    const html = rich?.html;
+    const node = rich?.node;
+    if (html !== void 0 && html !== null) {
+      td.innerHTML = html;
+      td._rich = true;
+    } else if (node) {
+      td.replaceChildren(node);
+      td._rich = true;
+    } else {
+      const t = rich?.text ?? text;
+      if (td._rich || td.firstChild?.nodeType !== 3 || td.childNodes.length !== 1) {
+        td.replaceChildren(td.ownerDocument.createTextNode(t));
+        td._rich = false;
+      } else if (td.firstChild.nodeValue !== t) {
+        td.firstChild.nodeValue = t;
+      }
+    }
+    const full = rich?.className ? `${cls} ${rich.className}` : cls;
+    if (td.className !== full) {
+      td.className = full;
+    }
+    const css = rich?.css ?? "";
+    if ((td._css ?? "") !== css) {
+      td.style.cssText = css;
+      td._css = css;
+    }
+    const title = rich?.title ?? "";
+    if ((td._title ?? "") !== title) {
+      if (title) {
+        td.title = title;
+      } else {
+        td.removeAttribute("title");
+      }
+      td._title = title;
+    }
+    return true;
+  }
+  /**
+   * Conținutul bogat al unei celule, din renderer-ul coloanei și regulile de formatare
+   * condiționată: { text?, html?, node?, className, css, title } sau null (doar text).
+   */
+  #richFor(r, c, p, pc, text) {
+    const def2 = this.#columns.def(pc);
+    const rules = this.#rulesByPc.get(pc) ?? this.#rulesFor(pc);
+    if (!def2.renderer && rules.length === 0) {
+      return null;
+    }
+    const value = this.#computed(p, pc);
+    const ctx = {
+      value,
+      text,
+      row: r,
+      col: c,
+      physicalRow: p,
+      physicalCol: pc,
+      column: def2,
+      grid: this,
+      /** Valoarea altei coloane din același rând (index fizic, titlu sau cheie `data`). */
+      get: (ref) => {
+        const other = this.#resolveColumnRef(ref);
+        return other < 0 ? void 0 : this.#computed(p, other);
+      }
+    };
+    const out = { className: "", css: "", title: void 0 };
+    let style = {};
+    if (def2.renderer) {
+      let res;
+      try {
+        res = def2.renderer(value, ctx);
+      } catch (err) {
+        if (!this.#rendererErrors.has(pc)) {
+          this.#rendererErrors.add(pc);
+          console.error(`virtual-grid: renderer-ul coloanei \u201E${def2.title}\u201D a aruncat o eroare`, err);
+        }
+        res = void 0;
+      }
+      if (typeof res === "string" || typeof res === "number") {
+        out.text = String(res);
+      } else if (res && typeof res === "object" && typeof res.nodeType === "number") {
+        out.node = res;
+      } else if (res && typeof res === "object") {
+        out.text = res.text !== void 0 ? String(res.text) : void 0;
+        out.html = res.html;
+        out.node = res.node;
+        out.className = res.className ?? "";
+        out.title = res.title;
+        style = { ...res.style };
+      }
+    }
+    for (const rule of rules) {
+      if (rule.type) {
+        Object.assign(style, scaleStyle(rule, value, this.#statsFor(pc)) ?? {});
+        continue;
+      }
+      let hit = false;
+      try {
+        hit = !rule.when || Boolean(rule.when(value, ctx));
+      } catch {
+        hit = false;
+      }
+      if (hit) {
+        Object.assign(style, rule.style);
+        if (rule.className) {
+          out.className = `${out.className} ${rule.className}`.trim();
+        }
+      }
+    }
+    out.css = styleToCss(style);
+    return out;
+  }
+  /** Coloana fizică după index fizic, titlu sau cheia `data`; -1 dacă nu există. */
+  #resolveColumnRef(ref) {
+    if (typeof ref === "number") {
+      return Number.isInteger(ref) && ref >= 0 && ref < this.#columns.count ? ref : -1;
+    }
+    for (let pc = 0; pc < this.#columns.count; pc++) {
+      const d = this.#columns.def(pc);
+      if (d.title === ref || d.data === ref) {
+        return pc;
+      }
+    }
+    return -1;
+  }
+  #setRules(list) {
+    this.#ruleSpecs = Array.isArray(list) ? list : [];
+    this.#rules = [];
+    for (const spec of this.#ruleSpecs) {
+      const refs = spec.columns ?? (spec.column !== void 0 ? [spec.column] : null);
+      let pcs = null;
+      if (refs) {
+        pcs = new Set(refs.map((ref) => this.#resolveColumnRef(ref)).filter((pc) => pc >= 0));
+        if (!pcs.size) {
+          console.warn("virtual-grid: regul\u0103 de formatare ignorat\u0103, coloana nu exist\u0103", spec);
+          continue;
+        }
+      }
+      if (spec.type && !pcs) {
+        console.warn("virtual-grid: colorScale / dataBar au nevoie de `column`", spec);
+        continue;
+      }
+      this.#rules.push({ ...spec, pcs });
+    }
+    this.#rulesByPc = /* @__PURE__ */ new Map();
+    this.#colStats.clear();
+  }
+  #rulesFor(pc) {
+    const list = this.#rules.filter((rule) => !rule.pcs || rule.pcs.has(pc));
+    this.#rulesByPc.set(pc, list);
+    return list;
+  }
+  /** Minimul / maximul numeric al coloanei (toate rândurile), pentru scale și bare. Cache până la următoarea schimbare. */
+  #statsFor(pc) {
+    let st = this.#colStats.get(pc);
+    if (!st) {
+      let min = Infinity;
+      let max = -Infinity;
+      for (let i = 0; i < this.#rowOrder.length; i++) {
+        const v = this.#computed(this.#rowOrder.get(i), pc);
+        if (typeof v === "number" && Number.isFinite(v)) {
+          if (v < min) {
+            min = v;
+          }
+          if (v > max) {
+            max = v;
+          }
+        }
+      }
+      st = min <= max ? { min, max } : null;
+      this.#colStats.set(pc, st);
+    }
+    return st;
+  }
+  /** Regulile de formatare condiționată (cum au fost date). */
+  get conditionalFormats() {
+    return [...this.#ruleSpecs];
+  }
+  /** Înlocuiește regulile de formatare condiționată și redesenează. */
+  setConditionalFormats(list) {
+    this.#setRules(list);
+    this.#repaintAll();
   }
   /** Unirile din opțiunea `mergeCells` (format Handsontable), validate și fără suprapuneri. */
   #mergesFromOptions(list, rowCount) {
@@ -8689,7 +9050,7 @@ var Workbook = class {
 };
 
 // src/formula-bar.js
-var escapeHtml2 = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+var escapeHtml3 = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 var FormulaAssist = class {
   #formulas;
   #list;
@@ -8735,7 +9096,7 @@ var FormulaAssist = class {
     const prev = this.#state;
     this.#state = { field, ac, active: prev && prev.ac?.prefix === ac?.prefix ? prev.active : 0 };
     if (ac && ac.matches.length) {
-      this.#list.innerHTML = ac.matches.map((m, i) => `<div class="vg-assist-item${i === this.#state.active ? " active" : ""}" role="option" data-index="${i}"><b>${escapeHtml2(m.name)}</b><span>${escapeHtml2(m.signature)}</span></div>`).join("");
+      this.#list.innerHTML = ac.matches.map((m, i) => `<div class="vg-assist-item${i === this.#state.active ? " active" : ""}" role="option" data-index="${i}"><b>${escapeHtml3(m.name)}</b><span>${escapeHtml3(m.signature)}</span></div>`).join("");
       this.#list.hidden = false;
       Object.assign(this.#list.style, { left: `${rect.left}px`, top: `${rect.bottom + 2}px` });
     } else {
@@ -8744,8 +9105,8 @@ var FormulaAssist = class {
     if (help) {
       const open = help.signature.indexOf("(");
       const args = help.signature.slice(open + 1, help.signature.lastIndexOf(")")).split(",");
-      const shown = args.map((a, i) => i === Math.min(help.argIndex, args.length - 1) ? `<b>${escapeHtml2(a.trim())}</b>` : escapeHtml2(a.trim()));
-      this.#help.innerHTML = `<div class="vg-fhelp-sig">${escapeHtml2(help.name)}(${shown.join(", ")})</div><div class="vg-fhelp-desc">${escapeHtml2(help.description)}</div>`;
+      const shown = args.map((a, i) => i === Math.min(help.argIndex, args.length - 1) ? `<b>${escapeHtml3(a.trim())}</b>` : escapeHtml3(a.trim()));
+      this.#help.innerHTML = `<div class="vg-fhelp-sig">${escapeHtml3(help.name)}(${shown.join(", ")})</div><div class="vg-fhelp-desc">${escapeHtml3(help.description)}</div>`;
       this.#help.hidden = false;
       const top = this.#list.hidden ? rect.bottom + 2 : rect.top - 4;
       Object.assign(this.#help.style, { left: `${rect.left}px`, top: `${top}px`, transform: this.#list.hidden ? "" : "translateY(-100%)" });
@@ -10716,6 +11077,7 @@ export {
   editText,
   editorKeyAction,
   editorOpenAction,
+  escapeHtml,
   excelDateSerial,
   fillDownExtent,
   fillSeries,
@@ -10750,6 +11112,7 @@ export {
   readSpreadsheet,
   readXLSX,
   renderedBand,
+  renderers_exports as renderers,
   rowSpans,
   saveChanges,
   sheetToGrid,

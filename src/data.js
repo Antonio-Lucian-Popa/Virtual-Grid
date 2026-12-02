@@ -172,6 +172,8 @@ export function normalizeColumns(columns, fallbackCount = 0) {
           readOnly: pick('readOnly', pc),
           validator: pick('validator', pc),
           source: pick('source', pc),
+          renderer: pick('renderer', pc),
+          className: pick('className', pc),
           strict: pick('strict', pc),
           data: pick('data', pc),
         }, pc));

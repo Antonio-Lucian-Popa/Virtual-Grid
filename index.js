@@ -37,3 +37,5 @@ export { readXLSX, parseCSV, detectFormat, unzip } from './src/import.js';
 export { sheetToGrid } from './src/import-grid.js';
 export { autoInit, bindToForm, saveChanges, csrfToken, readJsonScript } from './src/integrations.js';
 export { normalizeHeaderLevels, headerRuns, collapsedColumns } from './src/header-groups.js';
+export * as renderers from './src/renderers.js';
+export { escapeHtml } from './src/renderers.js';

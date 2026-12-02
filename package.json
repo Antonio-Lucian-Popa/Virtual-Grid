@@ -26,7 +26,7 @@
     "*.css"
   ],
   "scripts": {
-    "test": "node test/core.test.mjs && node test/data.test.mjs && node test/formula.test.mjs && node test/merge.test.mjs && node test/fill.test.mjs && node test/filters.test.mjs && node test/export.test.mjs && node test/menu.test.mjs && node test/import.test.mjs && node test/import-grid.test.mjs && node test/header-groups.test.mjs && node test/dist.test.mjs",
+    "test": "node test/core.test.mjs && node test/data.test.mjs && node test/formula.test.mjs && node test/merge.test.mjs && node test/fill.test.mjs && node test/filters.test.mjs && node test/export.test.mjs && node test/menu.test.mjs && node test/import.test.mjs && node test/import-grid.test.mjs && node test/header-groups.test.mjs && node test/renderers.test.mjs && node test/dist.test.mjs",
     "dev": "python3 -m http.server 8765 --bind 127.0.0.1",
     "build": "node scripts/build.mjs"
   },

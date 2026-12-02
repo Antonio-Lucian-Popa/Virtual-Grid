@@ -73,6 +73,7 @@
     <a href="#columns">Coloane și tipuri</a>
     <a href="#options">Toate opțiunile</a>
     <a href="#theming">Teme, aspect, mobil</a>
+    <a href="#render">Randarea celulelor</a>
     <h4>Funcționalități</h4>
     <a href="#selection">Selecție și tastatură</a>
     <a href="#editing">Editare și validare</a>
@@ -381,6 +382,7 @@ columns: { count: 500, title: c =&gt; `Luna ${c + 1}`, type: () =&gt; 'numeric',
           <tr><td><code>validator</code></td><td><code>value =&gt; boolean</code>, după parsare. <code>false</code> = respins (editorul rămâne deschis, cu roșu).</td></tr>
           <tr><td><code>data</code></td><td>Cheia din obiect (pentru date ca obiecte) sau indexul din array.</td></tr>
           <tr><td><code>className</code></td><td>Clasă CSS adăugată pe celulele coloanei.</td></tr>
+          <tr><td><code>renderer</code></td><td><code>(value, ctx) =&gt; …</code>: ce apare în celulă (etichete, link-uri, bare…). Vezi <a href="#render">Randarea celulelor</a>.</td></tr>
         </tbody>
       </table>
       <p><b>Ce acceptă tipurile la tastare / paste:</b> <code>numeric</code>: <code>12</code>, <code>-3.5</code>, <code>-3,5</code>, <code>1 234,5</code>. <code>date</code>: <code>2024-03-05</code>, <code>5.3.2024</code>, <code>05/03/2024</code> (zi/lună/an), salvată ISO. <code>checkbox</code>: da/nu, true/false, 1/0, x. Gol e mereu permis; o formulă (<code>=…</code>) e permisă pe orice tip.</p>
@@ -410,6 +412,7 @@ columns: { count: 500, title: c =&gt; `Luna ${c + 1}`, type: () =&gt; 'numeric',
           <tr><td><code>columnOrder</code></td><td>–</td><td>Ordinea coloanelor ca indici în date (din <code>grid.columnOrder</code>).</td></tr>
           <tr><td><code>hiddenRows</code></td><td>–</td><td>Rânduri ascunse la pornire, ca indici în date (din <code>grid.hiddenRows</code>).</td></tr>
           <tr><td><code>theme</code> · <code>density</code> · <code>striped</code></td><td><code>'default'</code> · <code>'normal'</code> · <code>false</code></td><td>Aspectul. Vezi <a href="#theming">Teme, aspect, mobil</a>.</td></tr>
+          <tr><td><code>conditionalFormats</code></td><td><code>[]</code></td><td>Reguli de formatare condiționată. Vezi <a href="#render">Randarea celulelor</a>.</td></tr>
           <tr><td><code>nestedHeaders</code></td><td>–</td><td>Niveluri de grupuri deasupra titlurilor coloanelor. Vezi <a href="#nested">Headere pe niveluri</a>.</td></tr>
           <tr><td><code>collapsedGroups</code></td><td>–</td><td>Grupuri restrânse la pornire: <code>[{ level, index }]</code> (din <code>grid.collapsedGroups</code>).</td></tr>
           <tr><td><code>comments</code></td><td><code>true</code></td><td>Comentariile pe celule (meniul contextual, <kbd>Shift</kbd>+<kbd>F2</kbd>).</td></tr>
@@ -480,6 +483,47 @@ grid.theme;                                              // { theme, density, re
         <li>Containerul se adaptează singur la lățime (ResizeObserver): dă-i <code>width: 100%</code> și o înălțime, de ex. <code>height: 70vh</code>. Pentru mobil, îngheață cel mult 1–2 coloane (grid-ul refuză oricum să înghețe mai mult decât încape).</li>
         <li>Pagina are nevoie de <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code>.</li>
       </ul>
+    </section>
+
+    <section id="render">
+      <h2>Randarea celulelor și formatarea condiționată</h2>
+<pre><code class="language-js">import { VirtualGrid, renderers } from 'virtual-grid';      // în &lt;script&gt;: vg.renderers
+
+columns: [
+  { title: 'Status', renderer: renderers.badge({ colors: { Livrată: 'green', Anulată: 'red', Nouă: 'blue' } }) },
+  { title: 'Progres', type: 'numeric', renderer: renderers.progress({ max: 100 }) },
+  { title: 'Evaluare', type: 'numeric', renderer: renderers.stars({ max: 5 }) },
+  { title: 'Variație', type: 'numeric', renderer: renderers.trend() },
+  { title: 'Site', renderer: renderers.link({ text: () =&gt; 'Deschide' }) },
+  { title: 'Poză', renderer: renderers.image({ height: 22, rounded: true }) },
+  // renderer propriu: text, Node sau { text | html | node, className, style, title }
+  { title: 'Cod', renderer: (value, ctx) =&gt; ({ text: String(value).toUpperCase(), style: { fontFamily: 'monospace' } }) },
+],
+conditionalFormats: [
+  { column: 'Sumă', when: v =&gt; v &lt; 0, style: { color: '#dc2626', fontWeight: 600 } },   // ca în Excel
+  { column: 'Sumă', type: 'dataBar', color: 'rgba(79, 70, 229, .2)' },                    // bară în fundal
+  { column: 'Marjă %', type: 'colorScale', colors: ['#fecaca', '#fef9c3', '#bbf7d0'] },   // scală de culori
+  { when: (v, ctx) =&gt; ctx.get('Status') === 'Anulată', style: { opacity: '.55', textDecoration: 'line-through' } },   // tot rândul
+],
+grid.setConditionalFormats([...]);   // pe loc</code></pre>
+      <table class="ref">
+        <thead><tr><th>Renderer</th><th>Ce afișează</th><th>Opțiuni</th></tr></thead>
+        <tbody>
+          <tr><td><code>badge</code></td><td>Etichetă colorată</td><td><code>colors</code>: <code>{ valoare: culoare }</code> sau funcție; culori: gray, blue, green, amber, red, purple, teal, pink (se adaptează modului întunecat) sau orice cod CSS</td></tr>
+          <tr><td><code>progress</code></td><td>Bară de progres cu procent</td><td><code>max</code> (100), <code>color</code>, <code>showValue</code></td></tr>
+          <tr><td><code>link</code></td><td>Link (tab nou)</td><td><code>href(value, ctx)</code>, <code>text(value, ctx)</code>, <code>newTab</code></td></tr>
+          <tr><td><code>image</code></td><td>Imagine mică, încărcată leneș</td><td><code>src(value, ctx)</code>, <code>height</code>, <code>rounded</code>, <code>alt</code></td></tr>
+          <tr><td><code>stars</code></td><td>Stele de evaluare</td><td><code>max</code> (5)</td></tr>
+          <tr><td><code>trend</code></td><td>▲ / ▼ colorat după semn</td><td><code>positive</code>, <code>negative</code></td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><b>Renderer propriu:</b> primește <code>value</code> (valoarea reală, rezultatul formulei) și <code>ctx</code> = <code>{ text (formatat), row, col, physicalRow, physicalCol, column, grid, get(coloană) }</code>. <code>ctx.get('Status')</code> citește altă coloană din același rând (după titlu, cheia <code>data</code> sau indicele din date).</li>
+        <li><b>Regulile</b> se aplică în ordine; <code>column</code> / <code>columns</code> le limitează la anumite coloane (fără ele, tot rândul). <code>when(value, ctx)</code> decide; <code>style</code> și <code>className</code> se adaugă celulei. <code>dataBar</code> și <code>colorScale</code> folosesc minimul și maximul coloanei (sau <code>min</code> / <code>max</code> date de tine).</li>
+        <li>Rulează doar pentru celulele de pe ecran (zeci–sute), deci merg și la 1M rânduri. Scalele calculează o dată minimul / maximul coloanei (≈0,15 s la 1M rânduri) și îl refac după modificări.</li>
+        <li>Editorul, copy / paste, căutarea și exportul folosesc în continuare valorile, nu ce desenează renderer-ul. Exportul .xlsx nu păstrează culorile.</li>
+      </ul>
+      <div class="warn"><b>Securitate:</b> <code>html</code> din renderer-ele tale e pus în pagină ca atare. Orice valoare din date trece prin <code>escapeHtml()</code> (exportat de librărie), altfel un text ca <code>&lt;img onerror=…&gt;</code> rulează cod (XSS). Renderer-ele gata făcute fac asta singure, iar <code>link</code> / <code>image</code> refuză adrese <code>javascript:</code>. Stilurile din reguli nu acceptă <code>url()</code> sau <code>;</code>.</div>
     </section>
 
     <section id="selection">
@@ -939,6 +983,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>clearSelection()</code> · <code>pasteMatrix(matrix)</code></td><td>Golire / lipire din cod.</td></tr>
           <tr><td><code>insertRows(at, count)</code> · <code>removeRows(rows?)</code></td><td>Rânduri (fără argument: rândurile selectate).</td></tr>
           <tr><td><code>setTheme({ theme, density, striped })</code> · <code>theme</code></td><td>Aspectul, pe loc.</td></tr>
+          <tr><td><code>setConditionalFormats(rules)</code> · <code>conditionalFormats</code></td><td>Formatare condiționată, pe loc.</td></tr>
           <tr><td><code>nestedHeaders</code> · <code>setNestedHeaders(levels)</code> · <code>collapseGroup(level, index, collapsed?)</code> · <code>expandAllGroups()</code> · <code>collapsedGroups</code></td><td>Headere pe niveluri.</td></tr>
           <tr><td><code>sortColumns(list)</code> · <code>addSortColumn(c, dir)</code></td><td>Sortare după mai multe coloane.</td></tr>
           <tr><td><code>getComment(r, c)</code> · <code>setComment(r, c, text)</code> · <code>removeComment(r, c)</code> · <code>openCommentEditor(r, c)</code> · <code>comments</code></td><td>Comentarii (pas de undo).</td></tr>
@@ -1082,6 +1127,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
   src/audit.js          AuditLog + AuditPanel
   src/dialog.js         dialog modal pe &lt;dialog&gt;
   src/header-groups.js  headere pe niveluri: grupuri, bucăți, restrângere (pur)
+  src/renderers.js      renderere gata făcute, escapeHtml, scale de culori (pur)
   src/integrations.js   autoInit (data-*), bindToForm, saveChanges + CSRF
   src/global.js         intrarea pentru &lt;script src&gt; (window.vg)
   dist/                 fișierele construite (npm run build)

@@ -59,7 +59,7 @@
     <h1>VirtualGrid: demo</h1>
     <p>Fiecare secțiune arată o funcționalitate a librăriei. Documentația: <a href="../docs/index.html">docs</a>.</p>
     <nav class="toc">
-      <a href="#themes">Teme și aspect</a><a href="#perf">1M rânduri</a><a href="#columns">Meniul coloanei</a><a href="#loading">Încărcare</a>
+      <a href="#themes">Teme și aspect</a><a href="#render">Randare și formatare</a><a href="#perf">1M rânduri</a><a href="#columns">Meniul coloanei</a><a href="#loading">Încărcare</a>
       <a href="#empty">Stare goală</a><a href="#frozen">Rânduri și coloane înghețate</a>
       <a href="#save">Salvare, istoric, import</a><a href="#filters">Filtre, căutare, export</a><a href="#lists">Liste, completare, lățimi</a><a href="#nested">Headere pe niveluri</a><a href="#merged">Celule unite</a><a href="#formulas">Formule</a><a href="#sheets">Foi (sheets)</a>
     </nav>
@@ -79,6 +79,13 @@
     </div>
     <div id="themes-grid" class="grid" style="height:300px"></div>
     <pre class="theme-code" id="th-code"></pre>
+  </section>
+
+  <section id="render">
+    <h2>Randarea celulelor și formatarea condiționată</h2>
+    <p class="sub">Etichete colorate, bare de progres, link-uri, stele și săgeți de tendință sunt renderere gata făcute; oricine își poate scrie unul. Regulile de formatare colorează valorile negative, adaugă bare de date și scale de culori, iar comenzile anulate apar tăiate pe tot rândul.</p>
+    <div class="hint">↖ Schimbă un status în „Anulat” sau o sumă într-un număr negativ: formatarea se aplică imediat. Sortează după „Marjă” ca să vezi scala de culori.</div>
+    <div id="render-grid" class="grid" style="height:320px"></div>
   </section>
 
   <section id="perf">
@@ -238,6 +245,7 @@
   import * as formulas from '../src/formula.js';
   import { columnLetters } from '../src/data.js';
   import { describeSpec } from '../src/filters.js';
+  import * as renderers from '../src/renderers.js';
   import { staff, STAFF_COLUMNS, staffWide, WIDE_COLUMNS } from './data.js';
 
   const $ = id => document.getElementById(id);
@@ -446,6 +454,48 @@
   };
   updateTheme();
   window.grids.themes = themeGrid;
+
+  // ---------------------------------------------------------------- randare și formatare condiționată
+  const STATUSES = ['Nouă', 'În lucru', 'Livrată', 'Anulată'];
+  const CLIENTS = ['Atlas SRL', 'Brio Tech', 'Carpați Foods', 'Delta Logistic', 'Eco Verde', 'Fusion Media', 'Granit Construct'];
+  let orderSeed = 11;
+  const pick = (n) => { orderSeed = (orderSeed * 48271) % 2147483647; return orderSeed % n; };
+  const orders = Array.from({ length: 2000 }, (_, i) => {
+    const client = CLIENTS[pick(CLIENTS.length)];
+
+    return [
+      `CMD-${String(1001 + i)}`, client, STATUSES[pick(4)], pick(101), 1 + pick(5),
+      (pick(400) - 60) * 25, Math.round((pick(600) - 200) / 10) / 10, pick(45) - 5,
+      `https://exemplu.ro/clienti/${client.toLowerCase().replace(/[^a-z]+/g, '-')}`,
+    ];
+  });
+  const renderGrid = new VirtualGrid($('render-grid'), {
+    data: orders,
+    locale: 'ro-RO',
+    theme: 'modern',
+    frozen: { start: 1 },
+    columns: [
+      { title: 'Comandă', width: 100, renderer: v => ({ text: v, style: { fontFamily: 'ui-monospace, monospace', fontSize: '12px' } }) },
+      { title: 'Client', width: 150 },
+      { title: 'Status', type: 'dropdown', source: STATUSES, width: 110,
+        renderer: renderers.badge({ colors: { 'Nouă': 'blue', 'În lucru': 'amber', 'Livrată': 'green', 'Anulată': 'red' } }) },
+      { title: 'Progres', type: 'numeric', width: 130, renderer: renderers.progress() },
+      { title: 'Evaluare', type: 'numeric', width: 100, renderer: renderers.stars() },
+      { title: 'Sumă', type: 'numeric', width: 110, format: { style: 'currency', currency: 'RON', maximumFractionDigits: 0 } },
+      { title: 'Variație', type: 'numeric', width: 100, renderer: renderers.trend() },
+      { title: 'Marjă %', type: 'numeric', width: 90 },
+      { title: 'Site', width: 120, renderer: renderers.link({ text: () => 'Deschide' }) },
+    ],
+    conditionalFormats: [
+      { column: 'Sumă', when: v => v < 0, style: { color: '#dc2626', fontWeight: 600 } },
+      { column: 'Sumă', type: 'dataBar', color: 'rgba(79, 70, 229, .18)' },
+      { column: 'Marjă %', type: 'colorScale', colors: ['#fecaca', '#fef9c3', '#bbf7d0'] },
+      // Regulă pe tot rândul: comenzile anulate apar estompate și tăiate.
+      { when: (v, c) => c.get('Status') === 'Anulată', style: { opacity: '.55', textDecoration: 'line-through' } },
+    ],
+  });
+
+  window.grids.render = renderGrid;
 
   // ---------------------------------------------------------------- salvare, istoric, import
   const USERS = { ana: { id: 'ana', name: 'Ana Popescu' }, ion: { id: 'ion', name: 'Ion Marin' } };

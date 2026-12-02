@@ -19,3 +19,4 @@ export { fillTarget, fillSeries, fillDownExtent } from './autofill.js';
 export { foldText, filterChoices, matchChoice } from './choices.js';
 export { CONDITIONS, conditionsFor, filterType, columnTest, isActiveSpec, describeSpec, distinctValues, EMPTY_LABEL } from './filters.js';
 export { toCSV, toXLSX, zipStore, crc32, excelDateSerial, columnRef } from './export.js';
+export { escapeHtml, safeUrl, styleToCss, mixColors, scaleStyle, badge, progress, link, image, stars, trend } from './renderers.js';

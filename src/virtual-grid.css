@@ -629,3 +629,43 @@
   .vg-search-count { min-width: 0; }
   .vg-menu { max-width: calc(100vw - 16px); }
 }
+
+/* =============================================================================================
+   Renderere gata făcute (renderers.badge / progress / link / image / stars / trend)
+   ============================================================================================= */
+.vg-badge {
+  --vg-badge: #6b7280;
+  display: inline-block; max-width: 100%; padding: 1px 8px; border-radius: 999px; font-size: .92em; line-height: 1.5;
+  overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+  color: var(--vg-badge); background: color-mix(in srgb, var(--vg-badge) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vg-badge) 30%, transparent);
+}
+.vg-badge-gray { --vg-badge: #6b7280; } .vg-badge-blue { --vg-badge: #2563eb; } .vg-badge-green { --vg-badge: #15803d; }
+.vg-badge-amber { --vg-badge: #b45309; } .vg-badge-red { --vg-badge: #dc2626; } .vg-badge-purple { --vg-badge: #7c3aed; }
+.vg-badge-teal { --vg-badge: #0f766e; } .vg-badge-pink { --vg-badge: #db2777; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vg-badge-gray { --vg-badge: #9ca3af; } :root:not([data-theme="light"]) .vg-badge-blue { --vg-badge: #60a5fa; }
+  :root:not([data-theme="light"]) .vg-badge-green { --vg-badge: #4ade80; } :root:not([data-theme="light"]) .vg-badge-amber { --vg-badge: #fbbf24; }
+  :root:not([data-theme="light"]) .vg-badge-red { --vg-badge: #f87171; } :root:not([data-theme="light"]) .vg-badge-purple { --vg-badge: #a78bfa; }
+  :root:not([data-theme="light"]) .vg-badge-teal { --vg-badge: #2dd4bf; } :root:not([data-theme="light"]) .vg-badge-pink { --vg-badge: #f472b6; }
+}
+:root[data-theme="dark"] .vg-badge-gray { --vg-badge: #9ca3af; } :root[data-theme="dark"] .vg-badge-blue { --vg-badge: #60a5fa; }
+:root[data-theme="dark"] .vg-badge-green { --vg-badge: #4ade80; } :root[data-theme="dark"] .vg-badge-amber { --vg-badge: #fbbf24; }
+:root[data-theme="dark"] .vg-badge-red { --vg-badge: #f87171; } :root[data-theme="dark"] .vg-badge-purple { --vg-badge: #a78bfa; }
+:root[data-theme="dark"] .vg-badge-teal { --vg-badge: #2dd4bf; } :root[data-theme="dark"] .vg-badge-pink { --vg-badge: #f472b6; }
+
+.vg-progress { display: flex; align-items: center; gap: 6px; width: 100%; vertical-align: middle; }
+.vg-progress-track { flex: 1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--vg-muted) 22%, transparent); overflow: hidden; }
+.vg-progress-bar { display: block; height: 100%; border-radius: 3px; background: var(--vg-accent); }
+.vg-progress-val { flex: none; min-width: 3ch; text-align: right; font-size: .9em; color: var(--vg-muted); }
+.vg-link { color: var(--vg-accent); text-decoration: none; }
+.vg-link:hover { text-decoration: underline; }
+.vg-img { vertical-align: middle; object-fit: cover; }
+.vg-img-round { border-radius: 50%; }
+.vg-stars { color: #f59e0b; letter-spacing: 1px; }
+.vg-stars-off { color: color-mix(in srgb, var(--vg-muted) 35%, transparent); }
+.vg-trend-green { color: #15803d; } .vg-trend-red { color: #dc2626; }
+:root[data-theme="dark"] .vg-trend-green { color: #4ade80; } :root[data-theme="dark"] .vg-trend-red { color: #f87171; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vg-trend-green { color: #4ade80; } :root:not([data-theme="light"]) .vg-trend-red { color: #f87171; }
+}

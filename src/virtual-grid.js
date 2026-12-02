@@ -31,6 +31,7 @@ import { toCSV, toXLSX } from './export.js';
 import { readXLSX, parseCSV, detectFormat } from './import.js';
 import { sheetToGrid } from './import-grid.js';
 import { normalizeHeaderLevels, headerRuns, collapsedColumns } from './header-groups.js';
+import { styleToCss, scaleStyle } from './renderers.js';
 import {
   createStore, normalizeColumns, parseInput, formatValue, editText, makeComparator, multiSortOrder,
 } from './data.js';
@@ -168,6 +169,7 @@ const COL_GROUPS = ['start', 'body', 'end'];
  * @property {'default'|'modern'|'minimal'|'excel'|string} [theme='default'] tema (clasa `vg-theme-<nume>`)
  * @property {'compact'|'normal'|'comfortable'|'auto'} [density='normal'] spațierea; `auto` = comfortable pe ecrane tactile
  * @property {boolean} [striped=false] rânduri alternante (zebra)
+ * @property {Array<object>} [conditionalFormats] reguli de formatare condiționată (vezi renderers.js)
  * @property {number[]} [rowOrder] ordinea rândurilor ca id-uri fizice (din `grid.physicalRowOrder`)
  */
 
@@ -206,6 +208,11 @@ export class VirtualGrid {
   #colMap = new IndexMap(0);
   #hiddenCols = new Set();
   #headerLevels = []; // nivelurile de grupuri din header (normalizeHeaderLevels)
+  #ruleSpecs = []; // conditionalFormats, cum le-a dat aplicația
+  #rules = []; // aceleași, cu coloanele rezolvate la indici fizici: { pcs: Set|null, … }
+  #rulesByPc = new Map();
+  #colStats = new Map(); // pc → { min, max } pentru colorScale / dataBar
+  #rendererErrors = new Set();
   #collapsed = new Set(); // grupuri restrânse: `${nivel}:${grup}`
   #colOrder = []; // toate coloanele (și cele ascunse), ca id-uri fizice, în ordinea de pe ecran
   #hiddenRows = new Set(); // rânduri ascunse (id-uri fizice)
@@ -401,6 +408,7 @@ export class VirtualGrid {
     this.#hiddenCols = new Set();
     this.#colOrder = this.#validOrder(merged.columnOrder, this.#columns.count);
     this.#headerLevels = normalizeHeaderLevels(merged.nestedHeaders, this.#columns.count);
+    this.#setRules(merged.conditionalFormats ?? []);
     this.#collapsed = new Set((merged.collapsedGroups ?? []).map(g => `${g.level}:${g.index}`));
     this.#hiddenRows = new Set((merged.hiddenRows ?? []).filter(id => Number.isInteger(id) && id >= 0 && id < this.#rowOrder.nextId));
     this.#rowHeightsOverride = new Map();
@@ -462,7 +470,8 @@ export class VirtualGrid {
     const accepted = this.#write(r, c, String(text));
 
     this.#endStep();
-    this.#repaintCell(r, c);
+    // Tot ce se vede: formulele, regulile pe rând și scalele pot depinde de celula schimbată.
+    this.#repaintAll();
 
     return accepted !== false;
   }
@@ -812,6 +821,7 @@ export class VirtualGrid {
     }
     this.#rowPos = null;
     this.#orderPos = null;
+    this.#colStats.clear();
     this.#aliveRows = null;
     this.#mergeIdx = null;
     this.#rows = this.#buildRowCache();
@@ -2750,6 +2760,7 @@ export class VirtualGrid {
   /** Repictează tot ce e în DOM (după scrieri care pot schimba formule). */
   #repaintAll() {
     this.#formulaCache.clear();
+    this.#colStats.clear();
     for (const pane of this.#panes) {
       for (const td of pane.tbody?.getElementsByTagName('td') ?? []) {
         td._key = -1;
@@ -5896,8 +5907,14 @@ export class VirtualGrid {
 
     if (!m) {
       setSpan(1, 1);
+      if (td._key === key) {
+        return false;
+      }
+      const p = this.#rowMap.get(r);
+      const pc = this.#colMap.get(c);
+      const text = this.#displayText(r, c);
 
-      return paint(td, key, this.#displayText(r, c), this.#cellClass(r, c));
+      return this.#paintCell(td, key, text, this.#cellClass(r, c), this.#richFor(r, c, p, pc, text));
     }
     const r0 = Math.max(m.r0, R.start);
     const c0 = Math.max(m.c0, C.start);
@@ -5905,13 +5922,232 @@ export class VirtualGrid {
     if (r !== r0 || c !== c0) {
       setSpan(1, 1);
 
-      return paint(td, `h${key}`, '', 'vg-mh');
+      return this.#paintCell(td, `h${key}`, '', 'vg-mh', null);
     }
     setSpan(Math.min(m.r1, R.end) - r + 1, Math.min(m.c1, C.end) - c + 1);
     const real = r === m.r0 && c === m.c0;
-    const text = real ? this.#displayPhysical(this.#rowMap.get(m.r0), m.pc0) : '';
+    const mkey = `m${key}:${real ? 1 : 0}`;
 
-    return paint(td, `m${key}:${real ? 1 : 0}`, text, `${this.#cellClass(m.r0, m.c0)} vg-merged`);
+    if (td._key === mkey) {
+      return false;
+    }
+    const p0 = this.#rowMap.get(m.r0);
+    const text = real ? this.#displayPhysical(p0, m.pc0) : '';
+
+    return this.#paintCell(td, mkey, text, `${this.#cellClass(m.r0, m.c0)} vg-merged`, real ? this.#richFor(m.r0, m.c0, p0, m.pc0, text) : null);
+  }
+
+  /**
+   * Pictează o celulă: text simplu (calea rapidă, un nod de text) sau conținut bogat (renderer /
+   * formatare condiționată). Nodurile sunt refolosite la scroll, deci tot ce pune o celulă
+   * (HTML, stil, title) e curățat când același <td> ajunge să afișeze altă celulă.
+   */
+  #paintCell(td, key, text, cls, rich) {
+    if (td._key === key) {
+      return false;
+    }
+    td._key = key;
+    const html = rich?.html;
+    const node = rich?.node;
+
+    if (html !== undefined && html !== null) {
+      td.innerHTML = html;
+      td._rich = true;
+    } else if (node) {
+      td.replaceChildren(node);
+      td._rich = true;
+    } else {
+      const t = rich?.text ?? text;
+
+      if (td._rich || td.firstChild?.nodeType !== 3 || td.childNodes.length !== 1) {
+        td.replaceChildren(td.ownerDocument.createTextNode(t));
+        td._rich = false;
+      } else if (td.firstChild.nodeValue !== t) {
+        td.firstChild.nodeValue = t;
+      }
+    }
+    const full = rich?.className ? `${cls} ${rich.className}` : cls;
+
+    if (td.className !== full) {
+      td.className = full;
+    }
+    const css = rich?.css ?? '';
+
+    if ((td._css ?? '') !== css) {
+      td.style.cssText = css;
+      td._css = css;
+    }
+    const title = rich?.title ?? '';
+
+    if ((td._title ?? '') !== title) {
+      if (title) {
+        td.title = title;
+      } else {
+        td.removeAttribute('title');
+      }
+      td._title = title;
+    }
+
+    return true;
+  }
+
+  /**
+   * Conținutul bogat al unei celule, din renderer-ul coloanei și regulile de formatare
+   * condiționată: { text?, html?, node?, className, css, title } sau null (doar text).
+   */
+  #richFor(r, c, p, pc, text) {
+    const def = this.#columns.def(pc);
+    const rules = this.#rulesByPc.get(pc) ?? this.#rulesFor(pc);
+
+    if (!def.renderer && rules.length === 0) {
+      return null;
+    }
+    const value = this.#computed(p, pc);
+    const ctx = {
+      value, text, row: r, col: c, physicalRow: p, physicalCol: pc, column: def, grid: this,
+      /** Valoarea altei coloane din același rând (index fizic, titlu sau cheie `data`). */
+      get: (ref) => {
+        const other = this.#resolveColumnRef(ref);
+
+        return other < 0 ? undefined : this.#computed(p, other);
+      },
+    };
+    const out = { className: '', css: '', title: undefined };
+    let style = {};
+
+    if (def.renderer) {
+      let res;
+
+      try {
+        res = def.renderer(value, ctx);
+      } catch (err) {
+        if (!this.#rendererErrors.has(pc)) {
+          this.#rendererErrors.add(pc);
+          console.error(`virtual-grid: renderer-ul coloanei „${def.title}” a aruncat o eroare`, err);
+        }
+        res = undefined;
+      }
+      if (typeof res === 'string' || typeof res === 'number') {
+        out.text = String(res);
+      } else if (res && typeof res === 'object' && typeof res.nodeType === 'number') {
+        out.node = res;
+      } else if (res && typeof res === 'object') {
+        out.text = res.text !== undefined ? String(res.text) : undefined;
+        out.html = res.html;
+        out.node = res.node;
+        out.className = res.className ?? '';
+        out.title = res.title;
+        style = { ...res.style };
+      }
+    }
+    for (const rule of rules) {
+      if (rule.type) {
+        Object.assign(style, scaleStyle(rule, value, this.#statsFor(pc)) ?? {});
+        continue;
+      }
+      let hit = false;
+
+      try {
+        hit = !rule.when || Boolean(rule.when(value, ctx));
+      } catch {
+        hit = false;
+      }
+      if (hit) {
+        Object.assign(style, rule.style);
+        if (rule.className) {
+          out.className = `${out.className} ${rule.className}`.trim();
+        }
+      }
+    }
+    out.css = styleToCss(style);
+
+    return out;
+  }
+
+  /** Coloana fizică după index fizic, titlu sau cheia `data`; -1 dacă nu există. */
+  #resolveColumnRef(ref) {
+    if (typeof ref === 'number') {
+      return Number.isInteger(ref) && ref >= 0 && ref < this.#columns.count ? ref : -1;
+    }
+    for (let pc = 0; pc < this.#columns.count; pc++) {
+      const d = this.#columns.def(pc);
+
+      if (d.title === ref || d.data === ref) {
+        return pc;
+      }
+    }
+
+    return -1;
+  }
+
+  #setRules(list) {
+    this.#ruleSpecs = Array.isArray(list) ? list : [];
+    this.#rules = [];
+    for (const spec of this.#ruleSpecs) {
+      const refs = spec.columns ?? (spec.column !== undefined ? [spec.column] : null);
+      let pcs = null;
+
+      if (refs) {
+        pcs = new Set(refs.map(ref => this.#resolveColumnRef(ref)).filter(pc => pc >= 0));
+        if (!pcs.size) {
+          console.warn('virtual-grid: regulă de formatare ignorată, coloana nu există', spec);
+          continue;
+        }
+      }
+      if (spec.type && !pcs) {
+        console.warn('virtual-grid: colorScale / dataBar au nevoie de `column`', spec);
+        continue;
+      }
+      this.#rules.push({ ...spec, pcs });
+    }
+    this.#rulesByPc = new Map();
+    this.#colStats.clear();
+  }
+
+  #rulesFor(pc) {
+    const list = this.#rules.filter(rule => !rule.pcs || rule.pcs.has(pc));
+
+    this.#rulesByPc.set(pc, list);
+
+    return list;
+  }
+
+  /** Minimul / maximul numeric al coloanei (toate rândurile), pentru scale și bare. Cache până la următoarea schimbare. */
+  #statsFor(pc) {
+    let st = this.#colStats.get(pc);
+
+    if (!st) {
+      let min = Infinity;
+      let max = -Infinity;
+
+      for (let i = 0; i < this.#rowOrder.length; i++) {
+        const v = this.#computed(this.#rowOrder.get(i), pc);
+
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          if (v < min) {
+            min = v;
+          }
+          if (v > max) {
+            max = v;
+          }
+        }
+      }
+      st = min <= max ? { min, max } : null;
+      this.#colStats.set(pc, st);
+    }
+
+    return st;
+  }
+
+  /** Regulile de formatare condiționată (cum au fost date). */
+  get conditionalFormats() {
+    return [...this.#ruleSpecs];
+  }
+
+  /** Înlocuiește regulile de formatare condiționată și redesenează. */
+  setConditionalFormats(list) {
+    this.#setRules(list);
+    this.#repaintAll();
   }
 
   /** Unirile din opțiunea `mergeCells` (format Handsontable), validate și fără suprapuneri. */
