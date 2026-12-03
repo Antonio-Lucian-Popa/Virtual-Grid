@@ -2,6 +2,7 @@
 
 Grid de tip spreadsheet fără dependențe, construit după tehnicile din Handsontable / Walkontable .
 
+- **Site (prezentare, documentație, demo):** https://antonio-lucian-popa.github.io/Virtual-Grid/
 - **Documentație completă:** [docs/index.html](docs/index.html) (instalare, opțiuni, API, evenimente, scurtături, exemple live)
 - **Demo cu toate funcțiile:** [demo/index.html](demo/index.html)
 - **Exemple fără framework:** [examples/plain.html](examples/plain.html), [examples/django/](examples/django/)
@@ -79,6 +80,7 @@ Alte variante (git, registru privat, fără npm) și integrarea cu React / Vue /
 ```bash
 npm test      # teste în Node: core, data, formula, merge, fill, filters, export, menu, import, import-grid, header-groups, renderers, dist
 npm run build # dist/: un singur fișier JS (script clasic + modul ES) și CSS
+npm run site  # _site/: pagina de prezentare + docs + demo, gata de urcat pe orice server static
 npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
 ```
 
@@ -118,3 +120,9 @@ npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
 ## Licență
 
 [MIT](LICENSE): poți folosi, modifica și distribui librăria, inclusiv în proiecte comerciale, cu condiția să păstrezi nota de copyright și textul licenței.
+
+## Site-ul
+
+Pagina de prezentare (`index.html` + `assets/`), documentația și demo-ul se publică singure pe GitHub Pages la fiecare push pe `main` (`.github/workflows/pages.yml`). O singură dată, în GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+Pentru alt server (nginx, Apache, Netlify): `npm run build && npm run site`, apoi copiezi conținutul folderului `_site/`.

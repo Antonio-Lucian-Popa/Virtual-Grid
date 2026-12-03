@@ -28,7 +28,8 @@
   "scripts": {
     "test": "node test/core.test.mjs && node test/data.test.mjs && node test/formula.test.mjs && node test/merge.test.mjs && node test/fill.test.mjs && node test/filters.test.mjs && node test/export.test.mjs && node test/menu.test.mjs && node test/import.test.mjs && node test/import-grid.test.mjs && node test/header-groups.test.mjs && node test/renderers.test.mjs && node test/dist.test.mjs",
     "dev": "python3 -m http.server 8765 --bind 127.0.0.1",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "site": "node scripts/build-site.mjs"
   },
   "license": "MIT",
   "devDependencies": {
@@ -39,5 +40,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Antonio-Lucian-Popa/Virtual-Grid.git"
-  }
+  },
+  "homepage": "https://antonio-lucian-popa.github.io/Virtual-Grid/"
 }
