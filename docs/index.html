@@ -77,7 +77,7 @@
     <a href="#render">Randarea celulelor</a>
     <h4>Funcționalități</h4>
     <a href="#selection">Selecție și tastatură</a>
-    <a href="#editing">Editare și validare</a>
+    <a href="#editing">Editare, doar citire</a>
     <a href="#clipboard">Copy / paste</a>
     <a href="#undo">Undo / redo</a>
     <a href="#menus">Meniuri</a>
@@ -99,6 +99,7 @@
     <a href="#unsaved">Modificări nesalvate</a>
     <a href="#audit">Istoric modificări (audit)</a>
     <a href="#import">Import Excel / CSV</a>
+    <a href="#ai">Asistent AI</a>
     <h4>Referință</h4>
     <a href="#api">Metode</a>
     <a href="#events">Evenimente</a>
@@ -403,7 +404,8 @@ columns: { count: 500, title: c =&gt; `Luna ${c + 1}`, type: () =&gt; 'numeric',
           <tr><td><code>rowHeaders</code> / <code>colHeaders</code></td><td><code>true</code></td><td>Arată numerele rândurilor / titlurile coloanelor.</td></tr>
           <tr><td><code>headerHeight</code></td><td>după densitate (30)</td><td>Înălțimea header-ului de coloane.</td></tr>
           <tr><td><code>rowHeaderWidth</code></td><td>automat</td><td>Lățimea coloanei cu numere (implicit după numărul de cifre).</td></tr>
-          <tr><td><code>readOnly</code></td><td><code>false</code></td><td>Tot grid-ul doar pentru citire.</td></tr>
+          <tr><td><code>readOnly</code></td><td><code>false</code></td><td>Tot grid-ul doar pentru citire (se schimbă cu <code>setReadOnly()</code>).</td></tr>
+          <tr><td><code>readOnlyCell</code></td><td><code>null</code></td><td>Regulă <code>(ctx) =&gt; boolean</code>: celulele pentru care întoarce <code>true</code> sunt doar pentru citire. Vezi <a href="#readonly">Doar citire</a>.</td></tr>
           <tr><td><code>contextMenu</code></td><td><code>true</code></td><td>Meniul de click dreapta.</td></tr>
           <tr><td><code>columnMenu</code></td><td><code>true</code></td><td>Butonul ⋮ din header și meniul coloanei.</td></tr>
           <tr><td><code>freezeLines</code></td><td><code>true</code></td><td>Liniile de înghețare care se pot trage.</td></tr>
@@ -565,7 +567,33 @@ grid.on('select', sel =&gt; …);</code></pre>
         <li><b>Rapid</b> (începi să tastezi): înlocuiește valoarea, săgețile salvează și mută selecția.</li>
         <li><kbd>Enter</kbd>/<kbd>Tab</kbd> salvează și mută, <kbd>Esc</kbd> anulează, <kbd>Alt</kbd>+<kbd>Enter</kbd> rând nou, click în altă parte salvează.</li>
         <li>O valoare respinsă (tip greșit, <code>validator</code>) lasă editorul deschis, cu chenar roșu.</li>
-        <li>Celulele „doar citire” (coloană, meniu sau <code>readOnly</code>) nu deschid editorul; Delete le sare, paste le respinge.</li>
+        <li>Celulele „doar citire” nu deschid editorul; Delete le sare, paste și completarea automată le respinge. Au textul mai șters.</li>
+      </ul>
+      <h3 id="readonly">Doar citire</h3>
+<pre><code class="language-js">const grid = new VirtualGrid(el, {
+  data, columns: [
+    { title: 'ID', data: 'id', readOnly: true },          // o coloană, din definiție
+    { title: 'Status', data: 'status' }, …
+  ],
+  readOnly: false,                                       // tot grid-ul
+  // regulă pe celulă: comenzile livrate nu se mai editează, iar prețul doar până la confirmare
+  readOnlyCell: ({ get, column }) =&gt;
+    get('status') === 'Livrat' || (column.data === 'pret' &amp;&amp; get('confirmata') === true),
+});
+
+grid.setReadOnly(true);                    // blochează tot (de ex. după „Trimite la aprobare”)
+grid.setColumnReadOnly('Preț', true);      // index vizual, titlu sau cheie data; null = ca în definiție
+grid.setCellReadOnly(0, 2, true);          // o celulă (rând și coloană vizuale)
+grid.setRangeReadOnly({ r0: 0, r1: 9, c0: 0, c1: 3 }, true);
+grid.setReadOnlyRule(({ get }) =&gt; get('status') !== 'Nou');   // schimbă regula; null o scoate
+grid.isReadOnly(r, c); grid.isColumnReadOnly(c); grid.readOnly;</code></pre>
+      <ul>
+        <li>O celulă e doar pentru citire dacă oricare dintre acestea o blochează: tot grid-ul, coloana, o blocare din cod, „Doar citire” din meniul de click dreapta sau regula <code>readOnlyCell</code>. <code>setColumnReadOnly(c, false)</code> deblochează și o coloană declarată <code>readOnly</code> în definiție.</li>
+        <li>Celulele blocate din cod rămân pe rândul lor la sortare și filtrare. Utilizatorul nu le poate debloca din meniu, iar schimbările din cod nu intră în undo.</li>
+        <li>Regula primește <code>{ row, col, physicalRow, physicalCol, value, column, get, grid }</code>; <code>get</code> ia valoarea altei coloane din același rând (titlu, cheie <code>data</code> sau index fizic). Se recalculează la fiecare desenare, deci se schimbă singură când se schimbă datele (de ex. statusul devine „Livrat”). Ține-o rapidă.</li>
+        <li><b>Scrierile din cod</b> respectă și ele blocarea: <code>setDataAt</code> și <code>setCells</code> resping celulele doar-citire. Pentru valori calculate de aplicație: <code>grid.setCells(cells, { ignoreReadOnly: true })</code>.</li>
+        <li>Asistentul AI vede ce coloane sunt doar pentru citire și nu scrie formule în ele; celulele blocate dintr-o coloană editabilă rămân neschimbate (panoul spune câte).</li>
+        <li>Blocarea din browser e pentru comoditate. Verificarea reală se face pe server, la salvare.</li>
       </ul>
     </section>
 
@@ -981,6 +1009,79 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
       </ul>
     </section>
 
+    <section id="ai">
+      <h2>Asistent AI (opțional)</h2>
+      <p>Utilizatorul scrie ce vrea, în cuvintele lui („arată doar comenzile livrate, sortate după preț, și colorează cu roșu cantitățile sub 10”), iar tabelul aplică filtrele, sortarea, formatarea sau formulele potrivite. Fiecare aplicație folosește <b>cheia ei de API</b>, ținută pe serverul ei.</p>
+      <ol>
+        <li>Browserul trimite serverului tău <b>doar</b> cererea, numele și tipurile coloanelor și câteva valori de exemplu (cel mult 6 pe coloană). Nu trimite tot tabelul.</li>
+        <li>Serverul adaugă promptul de sistem și schema răspunsului (din <code>dist/ai-protocol.json</code>), întreabă modelul și întoarce <code>{ message, actions }</code>.</li>
+        <li>Librăria verifică din nou fiecare acțiune (coloane care există, condiții potrivite tipului, funcții cunoscute, culori din paletă) și arată o <b>previzualizare</b> cu bife.</li>
+        <li>„Aplică” face totul ca <b>un singur pas</b>: <kbd>Ctrl</kbd>+<kbd>Z</kbd> anulează filtrul, sortarea, formatarea și formulele deodată.</li>
+      </ol>
+      <div class="warn">Exemplul de mai jos folosește un <b>server simulat</b> (pagina e statică, fără cheie API): înțelege doar cererile din butoane. Previzualizarea, aplicarea și undo-ul sunt codul real al librăriei.</div>
+      <div id="ex-ai-panel" style="max-width:860px"></div>
+      <div id="ex-ai" class="example" style="height:250px"></div>
+
+      <h3>În pagină</h3>
+<pre><code class="language-js">import { VirtualGrid, formulas } from 'virtual-grid';
+import { AiAssistant, AiPanel } from 'virtual-grid/ai';   // modul separat, ~24 KB
+
+const grid = new VirtualGrid(el, { data, columns, formulas });
+const ai = new AiAssistant(grid, { endpoint: '/ai/', lang: 'ro' });
+new AiPanel(document.getElementById('ai'), ai, {
+  examples: ['Doar comenzile noi', 'Sortează după preț descrescător'],
+});
+// Ctrl+K în tabel mută cursorul în panou; Escape închide previzualizarea.</code></pre>
+      <p>Fără bundler: <code>dist/virtual-grid-ai.min.js</code> după <code>virtual-grid.min.js</code>, apoi <code>new vg.AiAssistant(…)</code> și <code>new vg.AiPanel(…)</code>. Fără panou, din cod: <code>const plan = await ai.ask('…')</code> (doar previzualizare) și <code>await ai.apply(plan)</code>.</p>
+      <table>
+        <thead><tr><th>Opțiune <code>AiAssistant</code></th><th>Implicit</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><code>endpoint</code></td><td>—</td><td>URL-ul serverului tău. Cererea pleacă prin <code>fetch</code> POST JSON, cu header-ul <code>X-CSRFToken</code> (Django).</td></tr>
+          <tr><td><code>send</code></td><td>—</td><td>În loc de <code>endpoint</code>: <code>async (payload, { signal }) =&gt; ({ message, actions })</code>, pentru orice transport.</td></tr>
+          <tr><td><code>headers</code></td><td><code>{}</code></td><td>Header-e în plus (de ex. un token al aplicației tale, nu cheia AI).</td></tr>
+          <tr><td><code>sampleValues</code></td><td><code>6</code></td><td>Câte valori de exemplu pe coloană vede modelul. <code>0</code> = doar numele și tipurile coloanelor.</td></tr>
+          <tr><td><code>lang</code></td><td><code>'ro'</code></td><td>Limba răspunsului și a panoului (<code>'ro'</code> / <code>'en'</code>).</td></tr>
+          <tr><td><code>timeout</code></td><td><code>60000</code></td><td>Milisecunde până la renunțare.</td></tr>
+        </tbody>
+      </table>
+      <p>Ce poate face modelul (nimic altceva): filtru pe o coloană, scoate filtrele, sortare pe mai multe coloane, ordinea inițială, evidențiere de celule sau rânduri, bare de date, scală de culori, scoate formatarea, formulă pe o coloană existentă, ascunde / arată coloane, căutare. Nu șterge rânduri, nu scrie cod sau CSS.</p>
+
+      <h3>Pe server (Django)</h3>
+      <p>View-ul complet, cu limite de mărime și erori tratate: <a href="https://github.com/Antonio-Lucian-Popa/Virtual-Grid/blob/main/examples/django/ai_view.py">examples/django/ai_view.py</a>. Pe scurt:</p>
+<pre><code class="language-python"># pip install anthropic       export ANTHROPIC_API_KEY=...   (doar pe server)
+import json, anthropic
+from django.http import JsonResponse
+
+PROTOCOL = json.loads(open('static/virtual-grid/ai-protocol.json', encoding='utf-8').read())
+client = anthropic.Anthropic()
+
+def ai_command(request):              # + @login_required și o limită de cereri pe utilizator
+    body = json.loads(request.body)
+    user = json.dumps({'request': body['request'][:2000], 'language': body['language'], 'table': body['table']})
+    response = client.beta.messages.create(
+        model='claude-opus-5-5',
+        max_tokens=16000,
+        betas=['server-side-fallback-2026-07-01'],
+        fallbacks='default',          # dacă modelul refuză, API-ul reîncearcă pe un model de rezervă
+        system=PROTOCOL['system'],    # promptul îl pune serverul, nu browserul
+        output_config={'effort': 'low', 'format': {'type': 'json_schema', 'schema': PROTOCOL['schema']}},
+        messages=[{'role': 'user', 'content': user}],
+    )
+    if response.stop_reason != 'end_turn':
+        return JsonResponse({'message': 'Nu pot răspunde la cererea asta.', 'actions': []})
+    text = next(b.text for b in response.content if b.type == 'text')
+    return JsonResponse(json.loads(text))</code></pre>
+      <p>Alt limbaj sau alt furnizor: serverul primește <code>{ version, request, language, table }</code> și trebuie să întoarcă JSON după schema din <code>ai-protocol.json</code>. Promptul și schema sunt aceleași pentru orice server, ca răspunsurile să arate la fel.</p>
+
+      <h3>Securitate și date</h3>
+      <ul>
+        <li><b>Cheia nu ajunge în browser.</b> Dacă ai pune-o în JavaScript, oricine ar putea s-o copieze din pagină.</li>
+        <li>Textul din celule e tratat ca <b>date</b>, nu ca instrucțiuni: promptul o spune explicit, modelul poate alege doar acțiuni din listă, iar librăria le verifică și le arată înainte de a le aplica.</li>
+        <li>Pe server: autentificare, o limită de cereri pe utilizator (costă bani) și, dacă vrei, un jurnal al cererilor.</li>
+        <li>Spune-le utilizatorilor ce pleacă din pagină: panoul afișează sub câmp „se trimit cererea, numele coloanelor și câteva valori de exemplu”. Cu date sensibile, folosește <code>sampleValues: 0</code>.</li>
+      </ul>
+    </section>
+
     <section id="api">
       <h2>Metode</h2>
       <table class="ref">
@@ -991,6 +1092,10 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>destroy()</code></td><td>Scoate DOM-ul și toți listenerii.</td></tr>
           <tr><td><code>getDataAt(r, c)</code> · <code>getDisplayAt</code> · <code>getEditTextAt</code></td><td>Valoarea / textul afișat / textul din editor.</td></tr>
           <tr><td><code>setDataAt(r, c, text, source?)</code></td><td>Scrie cu validare, undo și eveniment.</td></tr>
+          <tr><td><code>setCells([{ row, col, value }], { label?, ignoreReadOnly? })</code></td><td>Scrie mai multe celule într-un singur pas de undo; întoarce <code>{ changed, rejected }</code>.</td></tr>
+          <tr><td><code>setReadOnly(on)</code> · <code>setColumnReadOnly(c, on)</code> · <code>setCellReadOnly(r, c, on)</code> · <code>setRangeReadOnly(range, on)</code> · <code>setReadOnlyRule(fn)</code></td><td>Doar citire din cod (vezi <a href="#readonly">Doar citire</a>).</td></tr>
+          <tr><td><code>isReadOnly(r, c)</code> · <code>isColumnReadOnly(c)</code> · <code>readOnly</code></td><td>Starea „doar citire”.</td></tr>
+          <tr><td><code>await transaction(label, async () =&gt; { … })</code></td><td>Tot ce se face în funcție (editări, sortare, filtre, formatare condiționată) devine un singur pas de undo.</td></tr>
           <tr><td><code>getData(range?)</code> · <code>getRangeValues(range, mode)</code></td><td>Matrice de valori.</td></tr>
           <tr><td><code>rowCount</code> · <code>colCount</code> · <code>totalRowCount</code></td><td>Rânduri vizibile / coloane vizibile / toate rândurile.</td></tr>
           <tr><td><code>physicalRow(r)</code> · <code>visualRow(p)</code> · <code>physicalColumn(c)</code> · <code>visualColumn(pc)</code></td><td>Conversie poziție vizuală ↔ index în date.</td></tr>
@@ -1043,6 +1148,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>filter</code></td><td><code>{ rows, total, columns }</code></td><td>După <code>setFilter</code> sau orice filtru pe coloană.</td></tr>
           <tr><td><code>search</code></td><td><code>searchState | null</code></td><td>Rezultatele sau rezultatul curent s-au schimbat.</td></tr>
           <tr><td><code>searchrequest</code></td><td><code>{}</code></td><td><kbd>Ctrl</kbd>+<kbd>F</kbd> în grid (doar dacă cineva ascultă; <code>SearchBar</code> o face).</td></tr>
+          <tr><td><code>airequest</code></td><td><code>{}</code></td><td><kbd>Ctrl</kbd>+<kbd>K</kbd> în grid (doar dacă cineva ascultă; <code>AiPanel</code> o face).</td></tr>
           <tr><td><code>columns</code></td><td>lista coloanelor ascunse</td><td>Ascundere / arătare.</td></tr>
           <tr><td><code>rows</code></td><td><code>{ inserted } | { removed } | { hidden }</code></td><td>Inserare / ștergere din meniu, ascundere / arătare.</td></tr>
           <tr><td><code>columnmove</code> · <code>rowmove</code></td><td><code>{ columns, order }</code> · <code>{ rows }</code></td><td>Coloane / rânduri mutate (și la undo).</td></tr>
@@ -1052,6 +1158,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>theme</code></td><td><code>{ theme, density, resolvedDensity, striped }</code></td><td>După <code>setTheme</code>.</td></tr>
           <tr><td><code>collapse</code></td><td><code>{ level, index, collapsed, label } | { all: true }</code></td><td>Un grup din header s-a restrâns / extins.</td></tr>
           <tr><td><code>dirty</code></td><td><code>boolean</code></td><td>Grid-ul a devenit nesalvat / salvat.</td></tr>
+          <tr><td><code>readonlychange</code></td><td><code>{ readOnly }</code></td><td>S-a schimbat ceva din „doar citire” prin cod (grid, coloană, celule, regulă).</td></tr>
           <tr><td><code>action</code></td><td><code>{ kind, label, source, undo, data, changes, rows }</code></td><td>Orice pas din istoricul de undo, și undo / redo (sursa pentru <code>AuditLog</code>).</td></tr>
           <tr><td><code>import</code></td><td><code>{ kind, sheet, rows, cols, … }</code></td><td>După <code>importData</code>.</td></tr>
           <tr><td><code>command</code></td><td><code>{ id, row, col }</code></td><td>O opțiune proprie din meniul contextual.</td></tr>
@@ -1224,6 +1331,40 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([, f]) => `<div><b>${f.signature.replace(/</g, '&lt;')}</b><span>${f.description}</span></div>`)
     .join('');
+
+  // Asistentul AI, cu un server SIMULAT (vezi assets/ai-simulated.js)
+  const { AiAssistant, AiPanel } = await import('../src/ai.js');
+  const { createSimulatedBackend } = await import('../assets/ai-simulated.js');
+  const simulatedBackend = createSimulatedBackend({
+    cols: { status: 'Status', qty: 'Cantitate', price: 'Preț', value: 'Valoare', delivery: 'Livrare' },
+    status: { new: 'Nou', delivered: 'Livrat' },
+    letters: { qty: 'C', price: 'D' },
+  });
+  const aiGrid = new VirtualGrid(document.getElementById('ex-ai'), {
+    data: [
+      ['Laptop 14"', 'Livrat', 3, 4200, '', '2026-11-04'],
+      ['Monitor 27"', 'Nou', 12, 1299, '', '2026-12-10'],
+      ['Tastatură', 'În lucru', 40, 249, '', '2026-12-02'],
+      ['Mouse', 'Nou', 8, 89, '', '2026-12-15'],
+      ['Dock USB-C', 'Livrat', 5, 699, '', '2026-11-20'],
+      ['Căști', 'Nou', 25, 359, '', '2026-12-18'],
+      ['Webcam 4K', 'În lucru', 2, 549, '', '2026-12-06'],
+    ],
+    columns: [
+      { title: 'Produs', width: 140 },
+      { title: 'Status', type: 'dropdown', source: ['Nou', 'În lucru', 'Livrat'], width: 110 },
+      { title: 'Cantitate', type: 'numeric', width: 100 },
+      { title: 'Preț', type: 'numeric', width: 100 },
+      { title: 'Valoare', type: 'numeric', width: 110, format: { maximumFractionDigits: 0 } },
+      { title: 'Livrare', type: 'date', width: 120 },
+    ],
+    formulas,
+    locale: 'ro-RO',
+    stretchColumns: 'all',
+  });
+  new AiPanel(document.getElementById('ex-ai-panel'), new AiAssistant(aiGrid, { send: simulatedBackend }), {
+    examples: ['Doar comenzile noi, sortate după preț', 'Colorează cu roșu rândurile cu cantitatea sub 10', 'Calculează valoarea și pune bare pe preț', 'Resetează tot'],
+  });
 </script>
 </body>
 </html>

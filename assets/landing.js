@@ -1,6 +1,7 @@
 // Pagina de prezentare: exemplele live folosesc exact fișierul din dist/, ca un proiect real.
 import { VirtualGrid, FormulaBar, SearchBar, formulas, renderers } from '../dist/virtual-grid.esm.min.js';
 import { EN, DYNAMIC, DATA } from './i18n.js';
+import { createSimulatedBackend } from './ai-simulated.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -358,6 +359,51 @@ function makeExample(panelId) {
   grids.set(panelId, examples[el.dataset.example](el));
 }
 
+// ================================================================ asistentul AI (răspunsuri simulate)
+// Modulul AI se încarcă doar când secțiunea ajunge pe ecran: cine nu derulează până aici nu-l descarcă.
+let aiBuilt = false;
+
+async function buildAi() {
+  const { AiAssistant, AiPanel } = await import('../dist/virtual-grid-ai.esm.min.js');
+  const D = DATA[lang];
+  const [fresh, , delivered] = D.status;
+
+  seed = 5;
+  const rows = D.products.slice(0, 8).map((p, i) => [p, D.status[i % 3 === 2 ? 2 : (i % 2 ? 0 : 1)], 1 + rnd(12), D.prices[i], '']);
+  const grid = new VirtualGrid($('#ai-grid'), {
+    data: rows,
+    formulas,
+    locale: D.locale,
+    theme: 'modern',
+    stretchColumns: 'all',
+    columns: [
+      { title: D.cols.product, width: 130 },
+      { title: D.cols.status, type: 'dropdown', source: D.status, width: 110, renderer: renderers.badge({ colors: statusColors(D) }) },
+      { title: D.cols.qty, type: 'numeric', width: 84 },
+      { title: D.cols.price, type: 'numeric', width: 90, format: money(D) },
+      { title: D.cols.value, type: 'numeric', width: 110, format: money(D) },
+    ],
+    // comenzile livrate nu se mai editează (nici de asistent)
+    readOnlyCell: ({ get }) => get(D.cols.status) === delivered,
+  });
+  const backend = createSimulatedBackend({
+    cols: { status: D.cols.status, qty: D.cols.qty, price: D.cols.price, value: D.cols.value },
+    status: { new: fresh, delivered },
+    letters: { qty: 'C', price: 'D' },
+  });
+  const panel = new AiPanel($('#ai-panel'), new AiAssistant(grid, { send: backend, lang }), { examples: d().aiExamples });
+
+  grids.set('ai', { grid, cleanup: () => panel.destroy() });
+}
+
+new IntersectionObserver((entries, obs) => {
+  if (entries.some(e => e.isIntersecting)) {
+    aiBuilt = true;
+    buildAi();
+    obs.disconnect();
+  }
+}, { rootMargin: '300px' }).observe($('#ai'));
+
 /** La schimbarea limbii: tabelele se refac cu datele și formatul limbii noi. */
 function rebuildGrids() {
   for (const [, entry] of grids) {
@@ -369,6 +415,9 @@ function rebuildGrids() {
   buildHero();
   if (currentPanel) {
     makeExample(currentPanel);
+  }
+  if (aiBuilt) {
+    buildAi();
   }
 }
 

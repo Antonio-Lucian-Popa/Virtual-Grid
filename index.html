@@ -37,6 +37,7 @@
       <nav class="nav" aria-label="Navigare principală" data-i18n-aria="nav.label">
         <a href="#functii" data-i18n="nav.features">Funcții</a>
         <a href="#exemple" data-i18n="nav.examples">Exemple</a>
+        <a href="#ai" data-i18n="nav.ai">AI</a>
         <a href="#instalare" data-i18n="nav.install">Instalare</a>
         <a href="docs/" data-i18n="nav.docs">Documentație</a>
         <a href="demo/">Demo</a>
@@ -109,7 +110,7 @@
           <article class="feature">
             <div class="ficon" aria-hidden="true">✎</div>
             <h3 data-i18n="f2.t">Editare ca în Excel</h3>
-            <p data-i18n="f2.d">Tastatură completă, copy / paste din și în Excel, undo / redo, completare automată prin tragere, dropdown și autocomplete, validare.</p>
+            <p data-i18n="f2.d">Tastatură completă, copy / paste din și în Excel, undo / redo, completare automată prin tragere, dropdown și autocomplete, validare și câmpuri doar pentru citire.</p>
           </article>
           <article class="feature">
             <div class="ficon" aria-hidden="true">ƒx</div>
@@ -220,6 +221,35 @@ grid.setColumnFilter(3, { condition: {
               <select id="density-pick" aria-label="Densitate" data-i18n-aria="density"><option>compact</option><option selected>normal</option><option>comfortable</option></select>
             </div>
             <div class="ex-grid" data-example="themes"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================== asistent AI -->
+    <section class="section section-ai" id="ai">
+      <div class="wrap">
+        <p class="eyebrow-center" data-i18n="ai.eyebrow">opțional · modul separat</p>
+        <h2 data-i18n-html="ai.title">Asistent AI, <span class="grad">dacă îl vrei</span></h2>
+        <p class="section-lead" data-i18n="ai.lead">Utilizatorii scriu ce vor, în cuvintele lor, iar tabelul aplică filtrele, sortarea, culorile și formulele. Fiecare aplicație folosește cheia ei de API, ținută pe serverul ei.</p>
+        <div class="example ai-example">
+          <div class="ai-side">
+            <ul class="ai-points">
+              <li data-i18n-html="ai.p1"><b>Cheia rămâne pe server.</b> Browserul vorbește doar cu aplicația ta (de ex. un view Django), niciodată direct cu furnizorul AI.</li>
+              <li data-i18n-html="ai.p2"><b>Previzualizare înainte de orice.</b> Modelul alege doar din acțiuni cunoscute; librăria le verifică și le arată cu bife.</li>
+              <li data-i18n-html="ai.p3"><b>Un singur Ctrl+Z</b> anulează tot ce a făcut asistentul: filtre, sortare, culori și formule.</li>
+              <li data-i18n-html="ai.p4"><b>Date puține.</b> Pleacă doar cererea, numele coloanelor și câteva valori de exemplu, nu tabelul. Coloanele doar-citire rămân neatinse.</li>
+            </ul>
+            <pre class="code"><code data-i18n-text="code.ai">import { AiAssistant, AiPanel } from 'virtual-grid/ai';
+
+const ai = new AiAssistant(grid, { endpoint: '/ai/' });
+new AiPanel(document.getElementById('ai'), ai);
+// Ctrl+K în tabel; serverul tău ține cheia API</code></pre>
+          </div>
+          <div class="ex-live">
+            <div id="ai-panel"></div>
+            <div class="ex-grid ex-grid-ai" id="ai-grid"></div>
+            <p class="ex-note" data-i18n-html="ai.note"><b>Răspunsuri simulate:</b> pagina e statică, fără cheie API, deci exemplul înțelege doar cererile din butoane. Previzualizarea, aplicarea și undo-ul sunt codul real. Comenzile livrate sunt doar pentru citire (<code>readOnlyCell</code>).</p>
           </div>
         </div>
       </div>

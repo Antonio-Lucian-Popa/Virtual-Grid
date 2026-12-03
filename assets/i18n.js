@@ -9,6 +9,7 @@ export const EN = {
   'nav.features': 'Features',
   'nav.examples': 'Examples',
   'nav.install': 'Install',
+  'nav.ai': 'AI',
   'nav.docs': 'Docs (Romanian)',
   themeToggle: 'Toggle theme (light / dark)',
   eyebrow: 'no dependencies · MIT license',
@@ -31,7 +32,7 @@ export const EN = {
   'f1.t': 'Fast at any size',
   'f1.d': 'Only the rows on screen are in the page. A million rows × 200 columns scroll smoothly, and sorting them takes about a second.',
   'f2.t': 'Excel-style editing',
-  'f2.d': 'Full keyboard support, copy / paste to and from Excel, undo / redo, drag-to-fill, dropdown and autocomplete cells, validation.',
+  'f2.d': 'Full keyboard support, copy / paste to and from Excel, undo / redo, drag-to-fill, dropdown and autocomplete cells, validation and read-only fields.',
   'f3.t': 'Formulas',
   'f3.d': '43 functions (SUM, IF, VLOOKUP…), a formula bar, colored references, picking cells with a click, autocomplete and inline help.',
   'f4.t': 'Filters, sorting, search',
@@ -58,6 +59,19 @@ export const EN = {
   'note.filters': 'Open ⋮ in a column header to filter.',
   theme: 'Theme',
   density: 'Density',
+  'ai.eyebrow': 'optional · separate module',
+  'ai.title': 'An AI assistant, <span class="grad">if you want one</span>',
+  'ai.lead': 'Users say what they want in their own words, and the table applies the filters, sorting, colors and formulas. Each app uses its own API key, kept on its own server.',
+  'ai.p1': '<b>The key stays on your server.</b> The browser only talks to your app (a Django view, for example), never directly to the AI provider.',
+  'ai.p2': '<b>A preview before anything happens.</b> The model can only pick from known actions; the library checks them and lists them with checkboxes.',
+  'ai.p3': '<b>One Ctrl+Z</b> undoes everything the assistant did: filters, sorting, colors and formulas.',
+  'ai.p4': '<b>Very little data leaves the page.</b> Only the request, the column names and a few example values, not the table. Read-only columns are left alone.',
+  'ai.note': '<b>Simulated answers:</b> this page is static, with no API key, so the demo only understands the example requests. The preview, apply and undo are the real code. Delivered orders are read-only (<code>readOnlyCell</code>).',
+  'code.ai': `import { AiAssistant, AiPanel } from 'virtual-grid/ai';
+
+const ai = new AiAssistant(grid, { endpoint: '/ai/' });
+new AiPanel(document.getElementById('ai'), ai);
+// Ctrl+K in the table; your server keeps the API key`,
   'in.title': 'Install in two minutes',
   'in.lead': 'Pick the option that fits your project. There are no dependencies to install.',
   'in.tabs': 'Install options',
@@ -138,6 +152,7 @@ export const DYNAMIC = {
     copyFail: 'Selectează și copiază',
     millionNote: ms => `1.000.000 de rânduri × 20 de coloane, create în ${ms} ms. Derulează oricât de repede: în pagină sunt doar rândurile vizibile.`,
     filtersNote: (n, total) => `${n} din ${total} rânduri. Deschide ⋮ din header-ul unei coloane → „Filtrează…”.`,
+    aiExamples: ['Doar comenzile noi, sortate după preț', 'Colorează cu roșu rândurile cu cantitatea sub 5', 'Calculează valoarea și pune bare pe preț', 'Resetează tot'],
   },
   en: {
     title: 'virtual-grid · Excel-like tables for web apps',
@@ -146,6 +161,7 @@ export const DYNAMIC = {
     copyFail: 'Select and copy',
     millionNote: ms => `1,000,000 rows × 20 columns, created in ${ms} ms. Scroll as fast as you like: only the visible rows are in the page.`,
     filtersNote: (n, total) => `${n} of ${total} rows. Open ⋮ in a column header to filter.`,
+    aiExamples: ['Only new orders, sorted by price', 'Color rows with quantity under 5 in red', 'Calculate the value and add bars to the price', 'Clear all'],
   },
 };
 

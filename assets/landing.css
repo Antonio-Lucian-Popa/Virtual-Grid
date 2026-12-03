@@ -191,3 +191,20 @@ h2 { font-size: clamp(28px, 3.4vw, 38px); letter-spacing: -.025em; line-height: 
 .lang button { padding: 5px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: 600 12px system-ui, sans-serif; letter-spacing: .04em; cursor: pointer; }
 .lang button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .lang button:hover:not([aria-pressed="true"]) { color: var(--text); }
+
+/* ---- asistent AI */
+.section-ai {
+  border-block: 1px solid var(--line);
+  background:
+    radial-gradient(60% 50% at 85% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 10% 100%, color-mix(in srgb, var(--accent-2) 8%, transparent), transparent 70%),
+    var(--bg);
+}
+.eyebrow-center { margin: 0 0 10px; text-align: center; color: var(--accent); font: 600 13px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.ai-side { display: grid; gap: 18px; min-width: 0; }
+.ai-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ai-points li { position: relative; padding: 14px 16px 14px 44px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--muted); font-size: 15px; }
+.ai-points li::before { content: '✦'; position: absolute; left: 16px; top: 14px; color: var(--accent); }
+.ai-points b { color: var(--text); }
+#ai-panel .vg-ai { margin-bottom: 10px; }
+.ex-grid-ai { height: 300px; }

@@ -6,6 +6,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{% static 'virtual-grid/virtual-grid.min.css' %}">
   <script src="{% static 'virtual-grid/virtual-grid.min.js' %}" defer></script>
+  {% if ai %}<script src="{% static 'virtual-grid/virtual-grid-ai.min.js' %}" defer></script>{% endif %}
   <style>
     body { font: 14px/1.5 system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; }
     .row { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
@@ -17,6 +18,8 @@
   {% if salvat %}<p id="saved-msg">✓ Salvat ({{ salvat }}).</p>{% endif %}
 
   {{ config|json_script:"comenzi-config" }}
+
+  {% if ai %}<div id="ai"></div>{% endif %}
 
   <form method="post" action="/trimite/">
     {% csrf_token %}
@@ -39,6 +42,12 @@
       });
 
       guard.restoreDraft();
+      if (vg.AiPanel) {
+        // Cererea merge la /ai/ (view-ul Django care ține cheia API), nu direct la furnizorul AI.
+        new vg.AiPanel(document.getElementById('ai'), new vg.AiAssistant(grid, { endpoint: '/ai/' }), {
+          examples: ['Doar comenzile noi', 'Sortează după preț descrescător', 'Colorează cu roșu cantitățile sub 10'],
+        });
+      }
       grid.on('dirty', function (d) { status.textContent = d ? '● Modificări nesalvate' : '✓ Salvat'; });
       document.getElementById('add-row').onclick = function () { grid.insertRows(grid.rowCount, 1); };
       document.getElementById('save-fetch').onclick = function () {

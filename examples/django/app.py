@@ -81,6 +81,7 @@ def pagina(request):
     return render(request, 'comenzi.html', {
         'config': {'columns': COLUMNS, 'data': citeste(), 'locale': 'ro-RO'},
         'salvat': request.GET.get('salvat'),
+        'ai': ai_command is not None,
     })
 
 
@@ -126,6 +127,14 @@ urlpatterns = [
     path('trimite/', trimite_formular),
     path('salveaza/', salveaza_modificari),
 ]
+
+# Asistentul AI (opțional): pip install anthropic și ANTHROPIC_API_KEY în mediul serverului.
+try:
+    from ai_view import ai_command  # noqa: E402
+except ImportError:
+    ai_command = None
+if ai_command:
+    urlpatterns.append(path('ai/', ai_command))
 
 if __name__ == '__main__':
     from django.core.management import execute_from_command_line

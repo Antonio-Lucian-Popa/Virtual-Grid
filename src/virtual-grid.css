@@ -673,3 +673,29 @@
 /* ---- autoWidth / autoHeight: mărimea vine din conținut, dar nu iese din pagină */
 .vg.vg-auto-width { max-width: 100%; }
 .vg.vg-auto-height { max-height: 100%; }
+
+/* ---- asistentul AI (AiPanel) */
+.vg-ai { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--vg-text, #1d1d1b); }
+.vg-ai-form { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--vg-line, #e2e1dc); border-radius: 10px; background: var(--vg-bg, #fff); }
+.vg-ai-form:focus-within { border-color: var(--vg-accent, #2f6fdb); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vg-accent, #2f6fdb) 18%, transparent); }
+.vg-ai-badge { color: var(--vg-accent, #2f6fdb); font-size: 16px; }
+.vg-ai-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; padding: 6px 0; }
+.vg-ai button { font: 600 13px system-ui, sans-serif; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--vg-line, #e2e1dc); background: var(--vg-bg, #fff); color: inherit; cursor: pointer; }
+.vg-ai .vg-ai-ask, .vg-ai .vg-ai-apply { background: var(--vg-accent, #2f6fdb); border-color: var(--vg-accent, #2f6fdb); color: #fff; }
+.vg-ai button:disabled { opacity: .5; cursor: default; }
+.vg-ai-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.vg-ai-examples[hidden] { display: none; }
+.vg-ai .vg-ai-examples button { font-weight: 500; font-size: 12px; padding: 4px 10px; border-radius: 999px; color: var(--vg-muted, #6b6b66); }
+.vg-ai-out:not(:empty) { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--vg-line, #e2e1dc); border-radius: 10px; background: color-mix(in srgb, var(--vg-accent, #2f6fdb) 4%, var(--vg-bg, #fff)); }
+.vg-ai-message { margin: 0 0 8px; }
+.vg-ai-actions { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.vg-ai-actions label { display: flex; flex-direction: row; gap: 6px; align-items: baseline; cursor: pointer; font-size: 14px; color: inherit; }
+.vg-ai-actions .invalid { color: var(--vg-muted, #6b6b66); }
+.vg-ai-actions small { color: var(--vg-error, #d64545); }
+.vg-ai-buttons { display: flex; gap: 8px; }
+.vg-ai-loading { color: var(--vg-muted, #6b6b66); }
+.vg-ai-loading::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: vg-spin .8s linear infinite; }
+.vg-ai-error { color: var(--vg-error, #d64545); margin-bottom: 6px; }
+.vg-ai-done { margin-bottom: 8px; }
+.vg-ai-note { color: var(--vg-muted, #6b6b66); margin-bottom: 6px; }
+.vg-ai-privacy { margin: 6px 2px 0; font-size: 12px; color: var(--vg-muted, #6b6b66); }

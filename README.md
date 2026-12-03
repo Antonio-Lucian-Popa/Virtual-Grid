@@ -27,7 +27,8 @@ Grid de tip spreadsheet fără dependențe, construit după tehnicile din Handso
 | Aranjare | mutarea coloanelor și rândurilor prin tragerea header-ului, rânduri ascunse, înălțimea rândurilor din header |
 | Completare automată | pătrățelul din colțul selecției: serii de numere, date, „Item 1”, formule cu referințe mutate (`$` fix) |
 | Selecție | click, drag cu auto-scroll, Shift, Ctrl+click (zone multiple), header-e, tastatură completă |
-| Editare | mod complet / rapid, validare cu editor marcat roșu, celule doar-citire |
+| Editare | mod complet / rapid, validare cu editor marcat roșu |
+| Doar citire | tot grid-ul, coloane, celule sau o regulă pe rând (`readOnlyCell: ({ get }) => get('status') === 'Livrat'`), schimbate oricând din cod |
 | Clipboard | Ctrl+C/X/V compatibil cu Excel și Google Sheets (TSV + HTML), repetare pe selecție |
 | Undo / redo | un pas per acțiune (editare, paste, sortare, ascundere, rânduri, aliniere), 100 de pași |
 | Meniuri | click dreapta (rânduri, aliniere, doar citire, înghețare) și meniul coloanei ⋮ (sortare, aliniere, ascundere, înghețare) |
@@ -38,6 +39,7 @@ Grid de tip spreadsheet fără dependențe, construit după tehnicile din Handso
 | Panouri înghețate | rânduri sus/jos, coloane la început/sfârșit, linii de înghețare care se pot trage |
 | Stări | overlay de încărcare, stare goală cu mesaj („de ce e gol și ce faci”) |
 | Formule | 43 de funcții, referințe colorate, alegerea celulelor cu click, autocomplete, ajutor, bară de formule |
+| Asistent AI (opțional) | comenzi în limbaj natural → filtre, sortare, formatare, formule; previzualizare, un singur undo; cheia API stă pe serverul tău (`virtual-grid/ai`, exemplu Django) |
 | Foi | `Workbook` cu taburi: schimbare, redenumire, duplicare, reordonare prin tragere, ștergere |
 
 ## Instalare rapidă
@@ -75,10 +77,21 @@ Exemple: [examples/plain.html](examples/plain.html) și un proiect Django care r
 
 Alte variante (git, registru privat, fără npm) și integrarea cu React / Vue / Angular sunt în [documentație](docs/index.html#install).
 
+## Asistent AI (opțional)
+
+```js
+import { AiAssistant, AiPanel } from 'virtual-grid/ai';
+
+const ai = new AiAssistant(grid, { endpoint: '/ai/' });   // serverul tău, care ține cheia API
+new AiPanel(document.getElementById('ai'), ai);           // Ctrl+K în tabel
+```
+
+Browserul trimite doar cererea, numele coloanelor și câteva valori de exemplu. Serverul adaugă promptul și schema din `dist/ai-protocol.json` și întoarce `{ message, actions }`; librăria verifică acțiunile, arată o previzualizare și le aplică într-un singur pas de undo. View-ul Django (Anthropic SDK): [examples/django/ai_view.py](examples/django/ai_view.py). Detalii: secțiunea „Asistent AI” din documentație.
+
 ## Dezvoltare
 
 ```bash
-npm test      # teste în Node: core, data, formula, merge, fill, filters, export, menu, import, import-grid, header-groups, renderers, dist
+npm test      # teste în Node: core, data, formula, merge, fill, filters, export, menu, import, import-grid, header-groups, renderers, ai, dist
 npm run build # dist/: un singur fișier JS (script clasic + modul ES) și CSS
 npm run site  # _site/: pagina de prezentare + docs + demo, gata de urcat pe orice server static
 npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
@@ -102,6 +115,7 @@ npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
 | `src/unsaved.js`, `dialog.js` | protecția modificărilor nesalvate și dialogul modal |
 | `src/audit.js` | istoricul modificărilor (AuditLog, AuditPanel) |
 | `src/integrations.js`, `src/global.js` | autoInit din atribute `data-*`, bindToForm, saveChanges (CSRF); intrarea pentru `<script src>` |
+| `src/ai.js`, `ai-protocol.js` | asistentul AI (AiAssistant, AiPanel) și protocolul lui: schema, promptul, verificarea acțiunilor |
 | `dist/` | fișierele construite, pentru proiecte fără bundler |
 | `examples/` | `plain.html` (doar HTML) și `django/` (proiect care rulează) |
 | `src/autofill.js` | completare automată: direcția și seriile |

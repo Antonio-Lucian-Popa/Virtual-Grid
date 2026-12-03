@@ -10,9 +10,14 @@ if (typeof window !== 'undefined') {
   window.VirtualGrid = lib.VirtualGrid;
   const start = () => lib.autoInit(document);
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start, { once: true });
-  } else {
+  // Scripturile `defer` rulează când readyState e deja „interactive”, dar înainte de
+  // DOMContentLoaded: așteptăm evenimentul, ca și scripturile de după (de ex. virtual-grid-ai.min.js)
+  // să fie încărcate când se emite `vg:ready`. `load` acoperă scripturile adăugate mai târziu
+  // (DOMContentLoaded deja trecut); autoInit sare peste grid-urile deja create.
+  if (document.readyState === 'complete') {
     queueMicrotask(start);
+  } else {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+    window.addEventListener('load', start, { once: true });
   }
 }

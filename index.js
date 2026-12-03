@@ -39,3 +39,4 @@ export { autoInit, bindToForm, saveChanges, csrfToken, readJsonScript } from './
 export { normalizeHeaderLevels, headerRuns, collapsedColumns } from './src/header-groups.js';
 export * as renderers from './src/renderers.js';
 export { escapeHtml } from './src/renderers.js';
+// Asistentul AI e un modul separat (opțional): import { AiAssistant, AiPanel } from 'virtual-grid/ai'.

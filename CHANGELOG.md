@@ -1,5 +1,11 @@
 # Istoricul versiunilor
 
+## Nelansat
+
+- **Asistent AI (opțional, `virtual-grid/ai`)**: `AiAssistant` și `AiPanel` transformă o cerere în limbaj natural în acțiuni verificate (filtre, sortare, evidențiere, bare de date, scale de culori, formule pe o coloană, ascundere de coloane, căutare), cu previzualizare și aplicare într-un singur pas de undo. Cheia API stă pe serverul aplicației; promptul și schema sunt în `dist/ai-protocol.json`. Exemplu de view Django cu Anthropic SDK în `examples/django/ai_view.py`. Ctrl+K în tabel deschide panoul.
+- **Doar citire din cod**: `setReadOnly()`, `setColumnReadOnly()`, `setCellReadOnly()` / `setRangeReadOnly()` (celule blocate care rămân pe rândul lor la sortare și nu pot fi deblocate din meniu), regula `readOnlyCell: ({ get }) => …` și `setReadOnlyRule()`, plus `isReadOnly()`, `isColumnReadOnly()` și evenimentul `readonlychange`. `setCells(…, { ignoreReadOnly: true })` pentru valorile calculate de aplicație. Asistentul AI nu scrie în coloanele sau celulele doar-citire.
+- `grid.transaction(label, fn)`: mai multe modificări (inclusiv filtre și formatare condiționată) ca un singur pas de undo; `grid.setCells(cells)` scrie mai multe celule odată.
+
 ## 0.1.4 (2026-12-03)
 
 - **Tabele cu puține coloane / rânduri**: `stretchColumns: 'all' | 'last'` (coloanele umplu lățimea, ca `stretchH`; cele redimensionate de utilizator rămân cum sunt) și `autoWidth` / `autoHeight` (containerul ia mărimea conținutului, cel mult cât părintele). Se pot schimba pe loc cu `setTheme()`.

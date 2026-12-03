@@ -9,6 +9,9 @@
 
 import { VirtualGrid } from './virtual-grid.js';
 import * as formulaModule from './formula.js';
+import { csrfToken } from './csrf.js';
+
+export { csrfToken };
 
 /** Citește JSON-ul dintr-un element (de ex. `{{ data|json_script:"comenzi" }}` din Django). */
 export function readJsonScript(id, doc = document) {
@@ -19,22 +22,6 @@ export function readJsonScript(id, doc = document) {
   }
 
   return JSON.parse(el.textContent);
-}
-
-/**
- * Token-ul CSRF: din cookie-ul `csrftoken` (Django) sau din câmpul `csrfmiddlewaretoken` /
- * `<meta name="csrf-token">` (Laravel, Rails). '' dacă nu există.
- */
-export function csrfToken(doc = document) {
-  const fromCookie = doc.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('csrftoken='));
-
-  if (fromCookie) {
-    return decodeURIComponent(fromCookie.slice('csrftoken='.length));
-  }
-
-  return doc.querySelector('[name=csrfmiddlewaretoken]')?.value
-    ?? doc.querySelector('meta[name="csrf-token"]')?.content
-    ?? '';
 }
 
 /**

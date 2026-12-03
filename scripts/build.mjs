@@ -1,7 +1,7 @@
 // Construiește dist/: un singur fișier JS (modul ES și script clasic) + CSS.
 // Rulare: npm run build (are nevoie de esbuild doar aici; librăria nu are dependențe).
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
 const banner = `/*! virtual-grid v${pkg.version} | ${pkg.license} */`;
@@ -13,10 +13,21 @@ await Promise.all([
   build({ ...common, entryPoints: ['index.js'], format: 'esm', minify: true, outfile: 'dist/virtual-grid.esm.min.js' }),
   build({ ...common, entryPoints: ['src/global.js'], format: 'iife', globalName: 'vg', outfile: 'dist/virtual-grid.js' }),
   build({ ...common, entryPoints: ['src/global.js'], format: 'iife', globalName: 'vg', minify: true, outfile: 'dist/virtual-grid.min.js' }),
+  // Asistentul AI, separat: cine nu-l folosește nu-l încarcă.
+  build({ ...common, entryPoints: ['src/ai.js'], format: 'esm', minify: true, outfile: 'dist/virtual-grid-ai.esm.min.js' }),
+  build({ ...common, entryPoints: ['src/ai-global.js'], format: 'iife', globalName: 'vgAI', minify: true, outfile: 'dist/virtual-grid-ai.min.js' }),
   build({ entryPoints: ['src/virtual-grid.css'], minify: true, outfile: 'dist/virtual-grid.min.css', banner: { css: banner }, logLevel: 'warning' }),
 ]);
 copyFileSync('src/virtual-grid.css', 'dist/virtual-grid.css');
+// Promptul și schema asistentului AI, pentru serverele în alte limbaje (de ex. Django).
+const proto = await import('../src/ai-protocol.js');
 
-for (const f of ['virtual-grid.esm.js', 'virtual-grid.esm.min.js', 'virtual-grid.js', 'virtual-grid.min.js', 'virtual-grid.css', 'virtual-grid.min.css']) {
+writeFileSync('dist/ai-protocol.json', `${JSON.stringify({
+  version: proto.AI_PROTOCOL_VERSION,
+  system: proto.AI_SYSTEM_PROMPT,
+  schema: proto.AI_RESPONSE_SCHEMA,
+}, null, 2)}\n`);
+
+for (const f of ['ai-protocol.json', 'virtual-grid-ai.min.js', 'virtual-grid.esm.js', 'virtual-grid.esm.min.js', 'virtual-grid.js', 'virtual-grid.min.js', 'virtual-grid.css', 'virtual-grid.min.css']) {
   console.log(`dist/${f.padEnd(24)} ${(statSync(`dist/${f}`).size / 1024).toFixed(0).padStart(5)} KB`);
 }

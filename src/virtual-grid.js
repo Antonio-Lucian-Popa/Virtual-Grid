@@ -43,6 +43,7 @@ const EDITOR_MAX_WIDTH = 480;
 const MAX_CLIPBOARD_CELLS = 100_000;
 const HISTORY_LIMIT = 100;
 const MAX_META_CELLS = 100_000; // aliniere / doar citire peste această mărime e dezactivat
+const MAX_LOCKED_CELLS = 1_000_000; // setRangeReadOnly: peste atât, o regulă e mai potrivită
 const MAX_INSERT_ROWS = 1000;
 const ASYNC_SORT_ROWS = 20_000; // peste atâtea rânduri sortarea arată overlay-ul de încărcare
 const MIN_BODY_SIZE = 40;
@@ -147,7 +148,10 @@ const COL_GROUPS = ['start', 'body', 'end'];
  * @property {boolean} [colHeaders=true]
  * @property {number} [headerHeight=30]
  * @property {string} [locale]
- * @property {boolean} [readOnly=false]
+ * @property {boolean} [readOnly=false] tot grid-ul doar pentru citire (se schimbă cu `setReadOnly()`)
+ * @property {(ctx:{row:number, col:number, physicalRow:number, physicalCol:number, value:any, column:object,
+ *   get:(ref:number|string)=>any, grid:object})=>boolean} [readOnlyCell] regulă pe celulă: `true` = doar citire
+ *   (de ex. `({ get }) => get('status') === 'Livrat'`); se schimbă cu `setReadOnlyRule()`
  * @property {boolean} [contextMenu=true]
  * @property {boolean} [columnMenu=true]
  * @property {boolean} [freezeLines=true]
@@ -253,7 +257,10 @@ export class VirtualGrid {
   #loading = null;
 
   // ---- interacțiune
-  #meta = new Map(); // `${p}:${pc}` → { align, valign, readOnly }
+  #meta = new Map(); // `${p}:${pc}` → { align, valign, readOnly } (din meniu, cu undo)
+  #lockedCells = new Set(); // `${p}:${pc}` blocate din cod (setCellReadOnly); meniul nu le deblochează
+  #colReadOnly = new Map(); // coloană fizică → true / false, peste `columns[i].readOnly` (setColumnReadOnly)
+  #readOnlyRuleFailed = false;
   #colWidths = new Map(); // coloană fizică → lățime setată de utilizator (redimensionare)
   #resize = null; // redimensionarea în curs: { c, cols, startX, startW, width, left }
   #fillPreview = null; // zona care s-ar completa în timpul tragerii pătrățelului
@@ -432,6 +439,9 @@ export class VirtualGrid {
     this.#rowHeightsOverride = new Map();
     this.#colMap = new IndexMap(this.#columns.count);
     this.#meta.clear();
+    this.#lockedCells = new Set();
+    this.#colReadOnly = new Map();
+    this.#readOnlyRuleFailed = false;
     this.#comments = new Map();
     for (const cm of merged.cellComments ?? []) {
       if (Number.isInteger(cm.row) && Number.isInteger(cm.col) && cm.text) {
@@ -732,9 +742,144 @@ export class VirtualGrid {
     if (this.#opts.readOnly) {
       return true;
     }
+    const p = this.#rowMap.get(r);
+    const pc = this.#colMap.get(c);
+    const def = this.#columns.def(pc);
+
+    if (this.#colReadOnly.get(pc) ?? def.readOnly) {
+      return true;
+    }
+    const key = `${p}:${pc}`;
+
+    if ((this.#lockedCells.size && this.#lockedCells.has(key)) || this.#meta.get(key)?.readOnly) {
+      return true;
+    }
+
+    return this.#opts.readOnlyCell ? this.#readOnlyByRule(r, c, p, pc, def) : false;
+  }
+
+  #readOnlyByRule(r, c, p, pc, def) {
+    try {
+      return Boolean(this.#opts.readOnlyCell({
+        row: r, col: c, physicalRow: p, physicalCol: pc, column: def, grid: this,
+        value: this.#computed(p, pc),
+        get: (ref) => {
+          const other = this.#resolveColumnRef(ref);
+
+          return other < 0 ? undefined : this.#computed(p, other);
+        },
+      }));
+    } catch (err) {
+      if (!this.#readOnlyRuleFailed) {
+        this.#readOnlyRuleFailed = true;
+        console.error('virtual-grid: regula readOnlyCell a aruncat o eroare (celula rămâne editabilă)', err);
+      }
+
+      return false;
+    }
+  }
+
+  // ---- doar citire, din cod
+
+  /** Tot grid-ul e doar pentru citire? */
+  get readOnly() {
+    return Boolean(this.#opts.readOnly);
+  }
+
+  /** Celula vizuală (r, c) e doar pentru citire (grid, coloană, celulă blocată, meniu sau regulă)? */
+  isReadOnly(r, c) {
+    if (r < 0 || c < 0 || r >= this.#rowMap.length || c >= this.#colMap.length) {
+      return false;
+    }
+
+    return this.#isReadOnly(r, c);
+  }
+
+  /** Toată coloana vizuală `c` e doar pentru citire (grid-ul întreg, `columns[i].readOnly` sau setColumnReadOnly)? */
+  isColumnReadOnly(c) {
+    if (c < 0 || c >= this.#colMap.length) {
+      return false;
+    }
     const pc = this.#colMap.get(c);
 
-    return Boolean(this.#columns.def(pc).readOnly || this.#getMeta(r, c)?.readOnly);
+    return Boolean(this.#opts.readOnly || (this.#colReadOnly.get(pc) ?? this.#columns.def(pc).readOnly));
+  }
+
+  /** Blochează / deblochează tot grid-ul. Selecția, copierea, sortarea și filtrele merg în continuare. */
+  setReadOnly(on = true) {
+    this.#opts.readOnly = Boolean(on);
+    if (on && this.#editor) {
+      this.cancelEditor();
+    }
+    this.#afterReadOnlyChange();
+  }
+
+  /**
+   * O coloană (index vizual, titlu sau cheie `data`) doar pentru citire. `null` = cum spune
+   * definiția coloanei (`columns[i].readOnly`).
+   */
+  setColumnReadOnly(col, on = true) {
+    const pc = typeof col === 'number' ? (col >= 0 && col < this.#colMap.length ? this.#colMap.get(col) : -1) : this.#resolveColumnRef(col);
+
+    if (pc < 0) {
+      throw new Error(`virtual-grid: coloana ${JSON.stringify(col)} nu există.`);
+    }
+    if (on === null || on === undefined) {
+      this.#colReadOnly.delete(pc);
+    } else {
+      this.#colReadOnly.set(pc, Boolean(on));
+    }
+    this.#afterReadOnlyChange();
+  }
+
+  /** O celulă (poziție vizuală) blocată din cod; rămâne pe rândul ei la sortare sau filtrare. */
+  setCellReadOnly(row, col, on = true) {
+    this.setRangeReadOnly({ r0: row, r1: row, c0: col, c1: col }, on);
+  }
+
+  /** Un interval de celule (poziții vizuale, capete incluse) blocat / deblocat din cod. */
+  setRangeReadOnly({ r0, r1 = r0, c0, c1 = c0 }, on = true) {
+    const top = Math.max(0, Math.min(r0, r1));
+    const bottom = Math.min(this.#rowMap.length - 1, Math.max(r0, r1));
+    const left = Math.max(0, Math.min(c0, c1));
+    const right = Math.min(this.#colMap.length - 1, Math.max(c0, c1));
+
+    if ((bottom - top + 1) * (right - left + 1) > MAX_LOCKED_CELLS) {
+      throw new Error(`virtual-grid: cel mult ${MAX_LOCKED_CELLS} celule blocate o dată; pentru rânduri sau coloane întregi folosește readOnlyCell sau setColumnReadOnly.`);
+    }
+    for (let r = top; r <= bottom; r++) {
+      const p = this.#rowMap.get(r);
+
+      for (let c = left; c <= right; c++) {
+        const key = `${p}:${this.#colMap.get(c)}`;
+
+        if (on) {
+          this.#lockedCells.add(key);
+        } else {
+          this.#lockedCells.delete(key);
+        }
+      }
+    }
+    if (on && this.#editor && this.#isReadOnly(this.#editor.r, this.#editor.c)) {
+      this.cancelEditor();
+    }
+    this.#afterReadOnlyChange();
+  }
+
+  /** Schimbă regula `readOnlyCell` (sau `null` ca s-o scoți); se aplică imediat. */
+  setReadOnlyRule(fn) {
+    this.#opts.readOnlyCell = typeof fn === 'function' ? fn : null;
+    this.#readOnlyRuleFailed = false;
+    if (this.#editor && this.#isReadOnly(this.#editor.r, this.#editor.c)) {
+      this.cancelEditor();
+    }
+    this.#afterReadOnlyChange();
+  }
+
+  #afterReadOnlyChange() {
+    this.#repaintAll();
+    this.#renderSelection();
+    this.#emit('readonlychange', { readOnly: this.readOnly });
   }
 
   // ===========================================================================================
@@ -1543,7 +1688,7 @@ export class VirtualGrid {
     if (m?.valign) {
       parts.push(`va-${m.valign}`);
     }
-    if (m?.readOnly || def.readOnly || this.#opts.readOnly) {
+    if (this.#isReadOnly(r, c)) {
       parts.push('ro');
     } else if (CHOICE_TYPES.has(def.type)) {
       parts.push('vg-dd'); // săgeata ▾ care deschide lista
@@ -2369,6 +2514,13 @@ export class VirtualGrid {
 
       return;
     }
+    // Ctrl+K: panoul asistentului AI, dacă există unul legat de grid.
+    if (mods.ctrl && !mods.alt && (event.key === 'k' || event.key === 'K') && this.#listeners.get('airequest')?.size) {
+      event.preventDefault();
+      this.#emit('airequest', {});
+
+      return;
+    }
     // Ctrl+F: bara de căutare (dacă există una legată de grid); altfel căutarea browserului.
     if (mods.ctrl && !mods.alt && (event.key === 'f' || event.key === 'F') && this.#listeners.get('searchrequest')?.size) {
       event.preventDefault();
@@ -2883,8 +3035,8 @@ export class VirtualGrid {
   // ===========================================================================================
 
   /** Scrie textul tastat într-o celulă vizuală; dacă s-a schimbat, intră în pasul curent de undo. */
-  #write(r, c, text) {
-    if (this.#isReadOnly(r, c)) {
+  #write(r, c, text, force = false) {
+    if (!force && this.#isReadOnly(r, c)) {
       return false; // paste-ul le numără ca respinse, Delete le sare
     }
     const target = this.#valueCell(r, c);
@@ -3106,7 +3258,7 @@ export class VirtualGrid {
     this.#batch = null;
     if (batch && batch.changes.length > 0) {
       batch.selAfter = this.#snapshotSelection();
-      this.#history.push(batch);
+      this.#recordStep(batch);
       this.#emitChanges(batch.changes, batch.source);
       this.#afterStep(batch, batch.source);
       this.#emit('history', this.history);
@@ -3114,9 +3266,18 @@ export class VirtualGrid {
   }
 
   #pushStep(step) {
-    this.#history.push(step);
+    this.#recordStep(step);
     this.#afterStep(step, step.source ?? step.kind);
     this.#emit('history', this.history);
+  }
+
+  /** În istoric, sau în tranzacția deschisă (care devine un singur pas). */
+  #recordStep(step) {
+    if (this.#group) {
+      this.#group.steps.push(step);
+    } else {
+      this.#history.push(step);
+    }
   }
 
   /** După un pas nou: starea „nesalvat” și evenimentul `action` (pentru istoricul de audit). */
@@ -3126,7 +3287,104 @@ export class VirtualGrid {
       step.state = ++this.#stateSeq;
       this.#setDataState(step.state);
     }
-    this.#emit('action', this.#actionPayload(step, source, false));
+    if (!this.#group) {
+      this.#emit('action', this.#actionPayload(step, source, false));
+    }
+  }
+
+  // ---- tranzacții: mai multe acțiuni = un singur pas de undo
+
+  #group = null;
+
+  /**
+   * Rulează `fn(grid)` (poate fi async) ca o singură acțiune: un Ctrl+Z anulează tot ce a făcut,
+   * inclusiv filtrele și formatarea condiționată, care altfel nu intră în istoric. Folosită de
+   * asistentul AI; utilă și pentru butoane proprii („aplică șablonul”).
+   * @returns {Promise<any>} ce întoarce `fn`
+   */
+  async transaction(label, fn) {
+    if (this.#group) {
+      return fn(this); // tranzacție în tranzacție: face parte din cea exterioară
+    }
+    const viewBefore = this.#viewSnapshot();
+    const selBefore = this.#snapshotSelection();
+    const group = { kind: 'group', label, source: 'transaction', steps: [] };
+
+    this.#group = group;
+    try {
+      return await fn(this);
+    } finally {
+      this.#group = null;
+      group.viewBefore = viewBefore;
+      group.viewAfter = this.#viewSnapshot();
+      group.selBefore = selBefore;
+      group.selAfter = this.#snapshotSelection();
+      if (group.steps.length || !this.#sameView(viewBefore, group.viewAfter)) {
+        this.#history.push(group);
+        this.#emit('action', {
+          kind: 'group', label, source: 'transaction', undo: false,
+          data: group.steps.some(st => DATA_STEP_KINDS.has(st.kind)),
+          changes: group.steps.flatMap(st => this.#actionPayload(st, st.source ?? st.kind, false).changes),
+          rows: undefined,
+        });
+        this.#emit('history', this.history);
+      }
+    }
+  }
+
+  /** Filtrele și formatarea condiționată (ce nu are pași proprii de undo). */
+  #viewSnapshot() {
+    return {
+      filters: structuredClone([...this.#colFilters]),
+      custom: this.#customFilter,
+      rules: this.#ruleSpecs,
+    };
+  }
+
+  #sameView(a, b) {
+    return a.custom === b.custom && a.rules === b.rules && JSON.stringify(a.filters) === JSON.stringify(b.filters);
+  }
+
+  #restoreView(v) {
+    if (!v) {
+      return;
+    }
+    const filtersChanged = JSON.stringify(v.filters) !== JSON.stringify([...this.#colFilters]) || v.custom !== this.#customFilter;
+
+    if (v.rules !== this.#ruleSpecs) {
+      this.#setRules(v.rules);
+    }
+    if (filtersChanged) {
+      this.#colFilters = new Map(structuredClone(v.filters));
+      this.#customFilter = v.custom;
+      this.#applyFilters();
+    }
+  }
+
+  /**
+   * Scrie mai multe celule deodată, ca un singur pas de undo (validare, evenimentul `change`).
+   * `cells`: [{ row, col, value }] pe poziții vizuale. Celulele doar-citire sunt respinse, ca la
+   * tastare; `ignoreReadOnly: true` le scrie totuși (valori calculate de aplicație, de exemplu).
+   * @returns {{ changed: number, rejected: number }}
+   */
+  setCells(cells, { label = 'modificare', source = 'api', ignoreReadOnly = false } = {}) {
+    let rejected = 0;
+
+    this.#beginStep(label, source);
+    const batch = this.#batch;
+
+    for (const { row, col, value } of cells) {
+      if (row >= 0 && row < this.#rowMap.length && col >= 0 && col < this.#colMap.length
+        && this.#write(row, col, String(value ?? ''), ignoreReadOnly) === false) {
+        rejected += 1;
+      }
+    }
+    const changed = batch.changes.length;
+
+    this.#endStep();
+    this.#repaintAll();
+
+    return { changed, rejected };
   }
 
   #setDataState(state) {
@@ -3413,10 +3671,8 @@ export class VirtualGrid {
     return this.#travel(this.#history.redo(), false);
   }
 
-  #travel(step, undo) {
-    if (!step || this.#editor) {
-      return null;
-    }
+  /** Efectul unui pas de istoric (fără selecție / redesenare: le face #travel). */
+  #applyStep(step, undo) {
     const which = undo ? 'before' : 'after';
 
     switch (step.kind) {
@@ -3514,6 +3770,17 @@ export class VirtualGrid {
         this.#colsChanged(false);
         this.#emit('columns', this.hiddenColumns);
         break;
+      case 'group': {
+        // O tranzacție (de ex. ce a aplicat asistentul AI): pașii ei în ordine inversă la undo,
+        // apoi filtrele și formatarea de dinainte / de după.
+        const subs = undo ? [...step.steps].reverse() : step.steps;
+
+        for (const sub of subs) {
+          this.#applyStep(sub, undo);
+        }
+        this.#restoreView(undo ? step.viewBefore : step.viewAfter);
+        break;
+      }
       default:
         break;
     }
@@ -3523,6 +3790,13 @@ export class VirtualGrid {
       this.#mergeIdx = null;
       this.#emit('merge', this.mergedCells);
     }
+  }
+
+  #travel(step, undo) {
+    if (!step || this.#editor) {
+      return null;
+    }
+    this.#applyStep(step, undo);
     this.#copied = null;
     const snap = step[undo ? 'selBefore' : 'selAfter'];
 
@@ -3552,6 +3826,12 @@ export class VirtualGrid {
     this.lastHistory = { action: undo ? 'undo' : 'redo', label: step.label };
     if (DATA_STEP_KINDS.has(step.kind) && step.state !== undefined) {
       this.#setDataState(undo ? step.prevState : step.state);
+    } else if (step.kind === 'group') {
+      const data = step.steps.filter(sub => DATA_STEP_KINDS.has(sub.kind) && sub.state !== undefined);
+
+      if (data.length) {
+        this.#setDataState(undo ? data[0].prevState : data[data.length - 1].state);
+      }
     }
     this.#emit('action', this.#actionPayload(step, undo ? 'undo' : 'redo', undo));
     this.#emit('history', this.history);
