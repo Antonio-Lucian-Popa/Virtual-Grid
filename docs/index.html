@@ -306,6 +306,7 @@ export class GridComponent implements AfterViewInit, OnDestroy {
       <table class="ref">
         <thead><tr><th>Situația ta</th><th>Ce folosești</th></tr></thead>
         <tbody>
+          <tr><td>Tabel cu puține coloane (rămâne fundal gol în dreapta)</td><td><code>stretchColumns: 'all'</code>, sau <code>autoWidth: true</code> (și <code>autoHeight</code>) ca tabelul să aibă mărimea conținutului.</td></tr>
           <tr><td>Un tabel editabil obișnuit (sute–mii de rânduri)</td><td><code>data</code> ca array + <code>columns</code> cu tipuri; asculți <code>change</code> și salvezi.</td></tr>
           <tr><td>Date foarte mari (sute de mii – milioane)</td><td><code>data: { rows, value(r, c) }</code> sau un store propriu (<code>get</code>/<code>set</code>) peste API. <code>rowHeights</code> număr fix (cel mai rapid).</td></tr>
           <tr><td>Datele vin de la server</td><td><code>setLoading(true)</code> cât aștepți, apoi <code>setData({ data })</code> și <code>setLoading(false)</code>.</td></tr>
@@ -411,6 +412,8 @@ columns: { count: 500, title: c =&gt; `Luna ${c + 1}`, type: () =&gt; 'numeric',
           <tr><td><code>manualRowResize</code></td><td><code>true</code></td><td>Mânerul de pe marginea de jos a header-ului de rând.</td></tr>
           <tr><td><code>columnOrder</code></td><td>–</td><td>Ordinea coloanelor ca indici în date (din <code>grid.columnOrder</code>).</td></tr>
           <tr><td><code>hiddenRows</code></td><td>–</td><td>Rânduri ascunse la pornire, ca indici în date (din <code>grid.hiddenRows</code>).</td></tr>
+          <tr><td><code>stretchColumns</code></td><td><code>'none'</code></td><td><code>'all'</code>: coloanele cresc proporțional ca să umple lățimea; <code>'last'</code>: doar ultima. Ca <code>stretchH</code> din Handsontable.</td></tr>
+          <tr><td><code>autoWidth</code> · <code>autoHeight</code></td><td><code>false</code></td><td>Containerul se strânge la mărimea conținutului (cel mult lățimea părintelui). <code>autoHeight: 400</code> = înălțime maximă 400 px (implicit 600).</td></tr>
           <tr><td><code>theme</code> · <code>density</code> · <code>striped</code></td><td><code>'default'</code> · <code>'normal'</code> · <code>false</code></td><td>Aspectul. Vezi <a href="#theming">Teme, aspect, mobil</a>.</td></tr>
           <tr><td><code>conditionalFormats</code></td><td><code>[]</code></td><td>Reguli de formatare condiționată. Vezi <a href="#render">Randarea celulelor</a>.</td></tr>
           <tr><td><code>nestedHeaders</code></td><td>–</td><td>Niveluri de grupuri deasupra titlurilor coloanelor. Vezi <a href="#nested">Headere pe niveluri</a>.</td></tr>
@@ -447,6 +450,20 @@ grid.theme;                                              // { theme, density, re
         </tbody>
       </table>
       <p>Fiecare temă are și variantă întunecată: urmează sistemul (<code>prefers-color-scheme</code>) sau <code>&lt;html data-theme="dark"&gt;</code> / <code>"light"</code>. Densitatea schimbă înălțimea rândurilor (22 / 24 / 34 px) și a header-ului, textul și spațiile; dacă dai tu <code>rowHeights</code> sau <code>headerHeight</code>, valorile tale rămân. În demo, secțiunea „Teme și aspect” arată toate combinațiile și codul pentru alegerea făcută.</p>
+
+      <h3>Tabel cu puține coloane sau rânduri</h3>
+      <p>Fără opțiuni, tabelul are mărimea containerului: cu 3–4 coloane rămâne fundal gol în dreapta, iar cu puține rânduri, dedesubt. Două soluții:</p>
+<pre><code class="language-js">// 1. Coloanele umplu lățimea (proporțional; cele redimensionate de utilizator rămân cum sunt)
+new VirtualGrid(el, { data, columns, stretchColumns: 'all' });    // sau 'last': doar ultima coloană
+
+// 2. Tabelul are exact mărimea conținutului (dar nu iese din pagină: apare scroll)
+new VirtualGrid(el, { data, columns, autoWidth: true, autoHeight: true });   // autoHeight: 400 = maximum 400 px
+
+grid.setTheme({ stretchColumns: 'none' });   // se pot schimba și pe loc</code></pre>
+      <ul>
+        <li><code>stretchColumns</code> se recalculează la orice schimbare de lățime (fereastră, panou lateral, coloane ascunse); pe ecrane înguste coloanele revin la lățimea lor și apare scroll orizontal. Recomandat pentru formulare și liste cu puține coloane.</li>
+        <li><code>autoWidth</code> / <code>autoHeight</code> urmăresc conținutul: rânduri inserate, coloane ascunse sau redimensionate. Potrivite pentru tabele mici, în pagini cu text. Pentru tabele mari, dă containerului o înălțime fixă (virtualizarea are nevoie de ea).</li>
+      </ul>
 
       <h3>Culorile tale / tema ta</h3>
 <pre><code class="language-css">/* doar culoarea de accent, peste orice temă */
@@ -982,7 +999,7 @@ const { sheets } = await readSpreadsheet(file);</code></pre>
           <tr><td><code>openEditor(mode?, text?)</code> · <code>commitEditor(move?)</code> · <code>cancelEditor()</code> · <code>editing</code></td><td>Editare din cod.</td></tr>
           <tr><td><code>clearSelection()</code> · <code>pasteMatrix(matrix)</code></td><td>Golire / lipire din cod.</td></tr>
           <tr><td><code>insertRows(at, count)</code> · <code>removeRows(rows?)</code></td><td>Rânduri (fără argument: rândurile selectate).</td></tr>
-          <tr><td><code>setTheme({ theme, density, striped })</code> · <code>theme</code></td><td>Aspectul, pe loc.</td></tr>
+          <tr><td><code>setTheme({ theme, density, striped, stretchColumns, autoWidth, autoHeight })</code> · <code>theme</code></td><td>Aspectul și mărimea, pe loc.</td></tr>
           <tr><td><code>setConditionalFormats(rules)</code> · <code>conditionalFormats</code></td><td>Formatare condiționată, pe loc.</td></tr>
           <tr><td><code>nestedHeaders</code> · <code>setNestedHeaders(levels)</code> · <code>collapseGroup(level, index, collapsed?)</code> · <code>expandAllGroups()</code> · <code>collapsedGroups</code></td><td>Headere pe niveluri.</td></tr>
           <tr><td><code>sortColumns(list)</code> · <code>addSortColumn(c, dir)</code></td><td>Sortare după mai multe coloane.</td></tr>

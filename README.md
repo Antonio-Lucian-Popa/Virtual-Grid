@@ -15,6 +15,7 @@ Grid de tip spreadsheet fără dependențe, construit după tehnicile din Handso
 | Coloane | `text`, `numeric`, `date`, `checkbox`, `dropdown`, `autocomplete` (listă fixă sau sursă asincronă); `format` (Intl), `validator`, `readOnly`, `width`, `align` |
 | Lățimi | redimensionare din header (și pentru mai multe coloane odată), potrivire după conținut la dublu-click |
 | Randare | `renderer` pe coloană: etichete colorate, bare de progres, link-uri, imagini, stele, tendințe sau funcții proprii; formatare condiționată (reguli, bare de date, scale de culori, reguli pe tot rândul) |
+| Lățime / înălțime | `stretchColumns: 'all' | 'last'` (coloanele umplu lățimea, ca `stretchH`), `autoWidth` / `autoHeight` (tabelul ia mărimea conținutului) |
 | Aspect | teme `default` / `modern` / `minimal` / `excel` (cu mod întunecat), densitate `compact` / `normal` / `comfortable` / `auto`, rânduri alternante, ~25 de variabile CSS pentru teme proprii |
 | Mobil | atingere = selecție, a doua atingere = editare, apăsare lungă = meniu, ținte mari pentru deget, panouri care încap pe ecran |
 | Headere pe niveluri | `nestedHeaders`: grupuri de coloane pe oricâte niveluri, restrângere −/+, click selectează grupul, exportate în .xlsx |

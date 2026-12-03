@@ -170,6 +170,9 @@ const COL_GROUPS = ['start', 'body', 'end'];
  * @property {'compact'|'normal'|'comfortable'|'auto'} [density='normal'] spațierea; `auto` = comfortable pe ecrane tactile
  * @property {boolean} [striped=false] rânduri alternante (zebra)
  * @property {Array<object>} [conditionalFormats] reguli de formatare condiționată (vezi renderers.js)
+ * @property {'none'|'all'|'last'} [stretchColumns='none'] coloanele cresc ca să umple lățimea (ca stretchH)
+ * @property {boolean} [autoWidth=false] containerul se strânge la lățimea conținutului (cel mult 100%)
+ * @property {boolean|number} [autoHeight=false] containerul se strânge la înălțimea rândurilor (număr = înălțimea maximă, implicit 600)
  * @property {number[]} [rowOrder] ordinea rândurilor ca id-uri fizice (din `grid.physicalRowOrder`)
  */
 
@@ -295,6 +298,9 @@ export class VirtualGrid {
       freezeLines: true,
       theme: 'default',
       density: 'normal',
+      stretchColumns: 'none',
+      autoWidth: false,
+      autoHeight: false,
       striped: false,
       manualColumnResize: true,
       manualColumnMove: true,
@@ -792,12 +798,97 @@ export class VirtualGrid {
 
   #buildColCache() {
     const map = this.#colMap;
-
-    return createPositionCache({ total: map.length, sizeFn: (c) => {
+    const base = (c) => {
       const pc = map.get(c);
 
       return this.#colWidths.get(pc) ?? this.#columns.def(pc).width;
-    } });
+    };
+    const cache = createPositionCache({ total: map.length, sizeFn: base });
+    const mode = this.#opts.stretchColumns;
+    const extra = this.#stretchAvail - cache.getTotalSize();
+
+    // Coloanele încap cu loc liber: îl împart (ca stretchH din Handsontable).
+    if ((mode !== 'all' && mode !== 'last') || !(extra > 0.5) || map.length === 0) {
+      return cache;
+    }
+    const n = map.length;
+    const add = new Float64Array(n);
+
+    if (mode === 'last') {
+      add[n - 1] = extra;
+    } else {
+      // Proporțional cu lățimea; coloanele redimensionate de utilizator rămân cum le-a lăsat.
+      const flexible = [];
+      let sum = 0;
+
+      for (let c = 0; c < n; c++) {
+        if (!this.#colWidths.has(map.get(c))) {
+          flexible.push(c);
+          sum += base(c);
+        }
+      }
+      if (!flexible.length) {
+        return cache;
+      }
+      let given = 0;
+
+      for (const c of flexible) {
+        add[c] = Math.floor((extra * base(c)) / sum);
+        given += add[c];
+      }
+      add[flexible[flexible.length - 1]] += Math.floor(extra) - given; // restul, ca să umple exact
+    }
+
+    return createPositionCache({ total: n, sizeFn: c => base(c) + add[c] });
+  }
+
+  /** Lățimea în care trebuie să încapă coloanele (fără header-ul rândurilor și bara verticală). */
+  #stretchAvail = 0;
+
+  /** La o redesenare completă: dacă s-a schimbat lățimea disponibilă, coloanele se reîntind. */
+  #updateStretch() {
+    const mode = this.#opts.stretchColumns;
+
+    if (mode !== 'all' && mode !== 'last') {
+      return;
+    }
+    const avail = Math.max(0, this.holder.clientWidth - this.#rowHeaderWidth());
+
+    if (Math.abs(avail - this.#stretchAvail) >= 1) {
+      this.#stretchAvail = avail;
+      this.#cols = this.#buildColCache();
+      this.#resetBands();
+    }
+  }
+
+  /**
+   * autoWidth / autoHeight: containerul ia mărimea conținutului (plus barele de scroll și
+   * bordura), ca să nu rămână fundal gol lângă sau sub tabel. CSS-ul îl limitează la 100%.
+   */
+  #updateAutoSize(L) {
+    const root = this.#root;
+
+    if (this.#opts.autoWidth) {
+      const chrome = (root.offsetWidth - root.clientWidth) + (this.holder.offsetWidth - this.holder.clientWidth);
+      const w = `${Math.ceil(L.rhW + this.#cols.getTotalSize() + chrome)}px`;
+
+      if (root.style.width !== w) {
+        root.style.width = w;
+      }
+    }
+    const ah = this.#opts.autoHeight;
+
+    if (ah) {
+      const max = typeof ah === 'number' ? ah : 600;
+      const chrome = (root.offsetHeight - root.clientHeight) + (this.holder.offsetHeight - this.holder.clientHeight);
+      const content = L.hH + this.#rows.getTotalSize() + chrome;
+      // Fără rânduri: loc pentru mesajul de stare goală.
+      const h = `${Math.ceil(Math.min(max, Math.max(content, this.#rowMap.length ? 0 : L.hH + 120)))}px`;
+
+      if (root.style.height !== h) {
+        root.style.height = h;
+      }
+    }
   }
 
   /** După orice schimbare a ordinii / numărului de rânduri. */
@@ -1114,6 +1205,9 @@ export class VirtualGrid {
   #draw(scrollDriven, force = false) {
     const t0 = performance.now();
 
+    if (force) {
+      this.#updateStretch();
+    }
     this.#geometry.invalidate();
     const L = this.#computeLayout();
 
@@ -1189,6 +1283,9 @@ export class VirtualGrid {
     this.#renderSelection();
     if (this.#editor) {
       this.#placeEditor();
+    }
+    if (force && (this.#opts.autoWidth || this.#opts.autoHeight)) {
+      this.#updateAutoSize(L);
     }
     this.stats.lastDrawMs = performance.now() - t0;
     this.onDraw?.(this);
@@ -4332,12 +4429,25 @@ export class VirtualGrid {
   setTheme(next = {}) {
     const before = this.#resolvedDensity();
 
-    for (const key of ['theme', 'density', 'striped']) {
+    for (const key of ['theme', 'density', 'striped', 'stretchColumns', 'autoWidth', 'autoHeight']) {
       if (key in next) {
         this.#opts[key] = next[key];
       }
     }
     this.#applyThemeClasses();
+    if ('stretchColumns' in next) {
+      this.#stretchAvail = -1; // forțează recalcularea la redesenare
+      if (next.stretchColumns === 'none' || !next.stretchColumns) {
+        this.#stretchAvail = 0;
+        this.#cols = this.#buildColCache();
+      }
+    }
+    if ('autoWidth' in next && !next.autoWidth) {
+      this.#root.style.width = '';
+    }
+    if ('autoHeight' in next && !next.autoHeight) {
+      this.#root.style.height = '';
+    }
     if (this.#resolvedDensity() !== before) {
       const sizes = this.#densitySizes();
 
@@ -4379,6 +4489,8 @@ export class VirtualGrid {
     }
     root.classList.add(`vg-theme-${theme}`, `vg-density-${this.#resolvedDensity()}`);
     root.classList.toggle('vg-striped', Boolean(this.#opts.striped));
+    root.classList.toggle('vg-auto-width', Boolean(this.#opts.autoWidth));
+    root.classList.toggle('vg-auto-height', Boolean(this.#opts.autoHeight));
     if (!this.#explicit.headerHeight && this.#opts.headerHeight === undefined) {
       this.#opts.headerHeight = this.#densitySizes().header;
     }

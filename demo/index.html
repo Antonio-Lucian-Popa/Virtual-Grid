@@ -59,7 +59,7 @@
     <h1>VirtualGrid: demo</h1>
     <p>Fiecare secțiune arată o funcționalitate a librăriei. Documentația: <a href="../docs/index.html">docs</a>.</p>
     <nav class="toc">
-      <a href="#themes">Teme și aspect</a><a href="#render">Randare și formatare</a><a href="#perf">1M rânduri</a><a href="#columns">Meniul coloanei</a><a href="#loading">Încărcare</a>
+      <a href="#themes">Teme și aspect</a><a href="#sizing">Lățime automată</a><a href="#render">Randare și formatare</a><a href="#perf">1M rânduri</a><a href="#columns">Meniul coloanei</a><a href="#loading">Încărcare</a>
       <a href="#empty">Stare goală</a><a href="#frozen">Rânduri și coloane înghețate</a>
       <a href="#save">Salvare, istoric, import</a><a href="#filters">Filtre, căutare, export</a><a href="#lists">Liste, completare, lățimi</a><a href="#nested">Headere pe niveluri</a><a href="#merged">Celule unite</a><a href="#formulas">Formule</a><a href="#sheets">Foi (sheets)</a>
     </nav>
@@ -79,6 +79,18 @@
     </div>
     <div id="themes-grid" class="grid" style="height:300px"></div>
     <pre class="theme-code" id="th-code"></pre>
+  </section>
+
+  <section id="sizing">
+    <h2>Tabel cu puține coloane: lățime și înălțime automată</h2>
+    <p class="sub">Același tabel de 4 coloane și 5 rânduri, în trei variante. Fără opțiuni rămâne fundal gol în dreapta și dedesubt; <code>stretchColumns</code> întinde coloanele pe toată lățimea; <code>autoWidth</code> + <code>autoHeight</code> strâng tabelul la mărimea conținutului.</p>
+    <div class="hint">↖ Micșorează fereastra: coloanele întinse se strâng la loc, iar tabelul automat nu iese niciodată din pagină (apare scroll orizontal).</div>
+    <p class="status">1. Implicit (<code>stretchColumns: 'none'</code>)</p>
+    <div id="size-none" class="grid" style="height:190px"></div>
+    <p class="status" style="margin-top:14px">2. <code>stretchColumns: 'all'</code>: coloanele umplu lățimea, proporțional</p>
+    <div id="size-all" class="grid" style="height:190px"></div>
+    <p class="status" style="margin-top:14px">3. <code>autoWidth: true, autoHeight: true</code>: tabelul are exact mărimea conținutului</p>
+    <div id="size-auto" class="grid" style="height:auto"></div>
   </section>
 
   <section id="render">
@@ -303,11 +315,11 @@
   $('perf-redo').addEventListener('click', () => perf.redo());
 
   // ---------------------------------------------------------------- meniul coloanei
-  window.grids.columns = new VirtualGrid($('columns-grid'), { data: staff(200), columns: STAFF_COLUMNS, locale: 'ro-RO' });
+  window.grids.columns = new VirtualGrid($('columns-grid'), { data: staff(200), columns: STAFF_COLUMNS, locale: 'ro-RO', stretchColumns: 'all' });
 
   // ---------------------------------------------------------------- încărcare
   const all = staff(200);
-  const loadingGrid = new VirtualGrid($('loading-grid'), { data: all.slice(0, 20), columns: STAFF_COLUMNS, locale: 'ro-RO' });
+  const loadingGrid = new VirtualGrid($('loading-grid'), { data: all.slice(0, 20), columns: STAFF_COLUMNS, locale: 'ro-RO', stretchColumns: 'all' });
 
   window.grids.loading = loadingGrid;
   const loadStatus = () => { $('load-status').textContent = `${loadingGrid.rowCount} rânduri în grid.`; };
@@ -328,7 +340,7 @@
   const emptyGrid = new VirtualGrid($('empty-grid'), {
     data: staff(200),
     columns: STAFF_COLUMNS,
-    locale: 'ro-RO',
+    locale: 'ro-RO', stretchColumns: 'all',
     emptyState: reason => (reason === 'filtered'
       ? { title: 'Nu lucrează nimeni într-un oraș care să se potrivească', description: 'Schimbă textul din căsuța Oraș sau șterge-l ca să vezi din nou angajații.' }
       : { title: 'Nu există angajați', description: 'Adaugă un rând ca să începi lista.' }),
@@ -410,7 +422,7 @@
   // ---------------------------------------------------------------- teme și aspect
   const themeGrid = new VirtualGrid($('themes-grid'), {
     data: staff(500), columns: [...STAFF_COLUMNS, { title: 'Activ', type: 'checkbox', width: 80 }],
-    locale: 'ro-RO', frozen: { start: 1 }, theme: 'modern', striped: true,
+    locale: 'ro-RO', frozen: { start: 1 }, theme: 'modern', striped: true, stretchColumns: 'all',
   });
   let customAccent = null;
   const updateTheme = () => {
@@ -454,6 +466,14 @@
   };
   updateTheme();
   window.grids.themes = themeGrid;
+
+  // ---------------------------------------------------------------- lățime / înălțime automată
+  const smallData = [['Ana Pop', 'Vânzări', 'Cluj', 5200], ['Ion Marin', 'Design', 'Iași', 6100], ['Maria Stan', 'IT', 'București', 8300], ['Radu Ene', 'Suport', 'Brașov', 4100], ['Elena Dima', 'IT', 'Timișoara', 7700]];
+  const smallCols = [{ title: 'Nume', width: 130 }, { title: 'Departament', width: 120 }, { title: 'Oraș', width: 110 }, { title: 'Salariu', type: 'numeric', width: 90 }];
+
+  window.grids.sizeNone = new VirtualGrid($('size-none'), { data: smallData.map(r => [...r]), columns: smallCols, locale: 'ro-RO', theme: 'modern' });
+  window.grids.sizeAll = new VirtualGrid($('size-all'), { data: smallData.map(r => [...r]), columns: smallCols, locale: 'ro-RO', theme: 'modern', stretchColumns: 'all' });
+  window.grids.sizeAuto = new VirtualGrid($('size-auto'), { data: smallData.map(r => [...r]), columns: smallCols, locale: 'ro-RO', theme: 'modern', autoWidth: true, autoHeight: true });
 
   // ---------------------------------------------------------------- randare și formatare condiționată
   const STATUSES = ['Nouă', 'În lucru', 'Livrată', 'Anulată'];
@@ -499,7 +519,7 @@
 
   // ---------------------------------------------------------------- salvare, istoric, import
   const USERS = { ana: { id: 'ana', name: 'Ana Popescu' }, ion: { id: 'ion', name: 'Ion Marin' } };
-  const saveGrid = new VirtualGrid($('save-grid'), { data: staff(40), columns: STAFF_COLUMNS, locale: 'ro-RO', formulas });
+  const saveGrid = new VirtualGrid($('save-grid'), { data: staff(40), columns: STAFF_COLUMNS, locale: 'ro-RO', formulas, stretchColumns: 'all' });
   const audit = new AuditLog(saveGrid, { user: USERS.ana });
   const guard = new UnsavedChangesGuard(saveGrid, {
     draftKey: 'demo-salvare',
@@ -560,7 +580,7 @@
 
   // ---------------------------------------------------------------- filtre, căutare, export
   const filtersGrid = new VirtualGrid($('filters-grid'), {
-    data: staff(5000), columns: STAFF_COLUMNS, locale: 'ro-RO', frozen: { start: 2 },
+    data: staff(5000), columns: STAFF_COLUMNS, locale: 'ro-RO', frozen: { start: 2 }, stretchColumns: 'all',
     cellComments: [
       { row: 0, col: 5, text: 'Mărire aprobată în martie.' },
       { row: 2, col: 3, text: 'Se mută la Cluj din iunie.' },
