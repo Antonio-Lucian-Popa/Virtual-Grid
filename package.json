@@ -33,7 +33,8 @@
     "build": "node scripts/build.mjs",
     "site": "node scripts/build-site.mjs"
   },
-  "license": "MIT",
+  "author": "Antonio Lucian Popa (https://github.com/Antonio-Lucian-Popa)",
+  "license": "SEE LICENSE IN LICENSE",
   "devDependencies": {
     "esbuild": "0.28.2"
   },

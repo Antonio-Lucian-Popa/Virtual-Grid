@@ -61,12 +61,13 @@
 <div class="wrap">
   <nav class="side" aria-label="Cuprins">
     <a class="brand" href="../" style="color:inherit;text-decoration:none">← virtual-grid</a>
-    <div class="ver">v0.1.4 · fără dependențe · MIT</div>
+    <div class="ver">v0.1.4 · fără dependențe · PolyForm Shield</div>
     <h4>Început</h4>
     <a href="#intro">Ce este</a>
     <a href="#install">Instalare</a>
     <a href="#quickstart">Pornire rapidă</a>
     <a href="#plain">JavaScript simplu / Django</a>
+    <a href="#orice-backend">Cu orice back-end</a>
     <a href="#frameworks">React, Vue, Angular</a>
     <a href="#choose">Ce folosesc când?</a>
     <h4>Configurare</h4>
@@ -258,6 +259,17 @@ def comenzi_api(request, pk):               # varianta cu vg.saveChanges: doar m
         <li>Trimiterea formularului nu mai declanșează întrebarea „Părăsești pagina?”: grid-ul se consideră salvat când pleacă formularul.</li>
       </ul>
       <p>Un exemplu complet, care rulează (un singur fișier Django, fără bază de date), e în <code>examples/django/</code>; unul fără server, doar HTML, în <code>examples/plain.html</code>.</p>
+
+      <h3 id="orice-backend">Cu orice back-end (nu doar Django)</h3>
+      <p>virtual-grid rulează întreg în browser și nu-ți impune niciun server &mdash; nu există o „variantă pe server” a librăriei. Fiecare firmă își face back-endul ei (Django, Laravel, Rails, Node/Express, .NET, PHP, Spring, Go&hellip;), iar librăria îi dă doar datele, într-o formă clară:</p>
+      <ul>
+        <li><b>Date la încărcare:</b> treci ce vrei în <code>data</code> (matrice, obiecte, generator sau store propriu <code>{ get, set }</code>). De unde vin &mdash; un endpoint JSON, un <code>&lt;script type="application/json"&gt;</code> în pagină, un template &mdash; e treaba ta.</li>
+        <li><b>Date la salvare:</b> <code>grid.getChanges()</code> (doar modificările: <code>{ updated, inserted, removed }</code>) sau <code>grid.getSourceData()</code> (toate rândurile). Le trimiți cu propriul tău <code>fetch</code> / axios / XHR, către orice rută, în orice format.</li>
+        <li><b>Ajutoarele sunt opționale:</b> <code>vg.saveChanges</code> și <code>bindToForm</code> scurtează drumul, dar poți să le ignori și să faci singur cererea din <code>getChanges()</code>. <code>saveChanges</code> trimite <code>X-CSRFToken</code> din cookie-ul <code>csrftoken</code>; dă-i <code>{ headers: { … } }</code> ca să pui token-ul framework-ului tău.</li>
+        <li><b>Fără CSRF în stil Django?</b> Header-ul gol nu strică nimic, sau trimite tu prin <code>headers</code> ce cere framework-ul tău (de ex. <code>Authorization</code>, <code>X-XSRF-TOKEN</code>).</li>
+        <li><b>Asistentul AI</b> la fel: <code>endpoint</code> e o rută a aplicației tale (orice limbaj de server), iar <code>send</code> acceptă orice transport. Cheia API stă pe serverul tău (vezi <a href="#ai">Asistent AI</a>).</li>
+      </ul>
+      <p>Pe scurt, contractul e „datele intră, datele ies”. Autentificarea, validarea, logica de business și salvarea le ții pe server, cu tehnologia ta.</p>
     </section>
 
     <section id="frameworks">

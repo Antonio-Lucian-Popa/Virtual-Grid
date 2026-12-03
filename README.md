@@ -133,7 +133,15 @@ npm run dev   # server static pe http://127.0.0.1:8765 → /demo/ și /docs/
 
 ## Licență
 
-[MIT](LICENSE): poți folosi, modifica și distribui librăria, inclusiv în proiecte comerciale, cu condiția să păstrezi nota de copyright și textul licenței.
+virtual-grid e **source-available**, sub [PolyForm Shield License 1.0.0](LICENSE).
+
+- **Poți** folosi librăria gratuit în orice scop, inclusiv în produsele tale comerciale (aplicații, site-uri, produse interne, pentru clienți).
+- **Nu poți** folosi librăria ca să construiești sau să oferi un produs care îi face concurență — de exemplu altă librărie de tabele / spreadsheet, sau reambalarea și revânzarea acesteia.
+- Păstrează nota de copyright și licența (sau URL-ul ei) cu orice copie pe care o distribui; fișierele din `dist/` au deja antetul.
+
+Nu există o variantă pe server a librăriei: tabelul se desenează în browser, iar fiecare aplicație își face propriul back-end (salvare, export, AI, validare) cu ce tehnologie vrea — vezi [exemplul Django](examples/django/) și secțiunea „Cu orice back-end” din [documentație](docs/index.html#orice-backend).
+
+Versiunile ≤ 0.1.4 au fost publicate sub licență MIT și rămân MIT; PolyForm Shield se aplică de la versiunea următoare.
 
 ## Site-ul
 

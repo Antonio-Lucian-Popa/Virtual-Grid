@@ -1,3 +1,9 @@
+/*
+ * virtual-grid v0.1.4
+ * Copyright (c) 2026 Antonio Lucian Popa — https://github.com/Antonio-Lucian-Popa/Virtual-Grid
+ * Licensed under the PolyForm Shield License 1.0.0 (see LICENSE).
+ * Free to use in your own products; may NOT be used to build a competing product.
+ */
 /* VirtualGrid: stilurile librăriei. Totul se poate schimba prin variabilele --vg-* de mai jos
    (pe .vg, pe o clasă proprie sau pe un părinte). Teme gata făcute: opțiunea `theme`
    (vg-theme-modern / minimal / excel, la finalul fișierului). Containerul are nevoie de o

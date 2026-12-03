@@ -1,4 +1,9 @@
-/*! virtual-grid v0.1.4 | MIT */
+/*!
+ * virtual-grid v0.1.4
+ * Copyright (c) 2026 Antonio Lucian Popa — https://github.com/Antonio-Lucian-Popa/Virtual-Grid
+ * Licensed under the PolyForm Shield License 1.0.0 (see LICENSE).
+ * Free to use in your own products; may NOT be used to build a competing product.
+ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)

@@ -4,7 +4,14 @@ import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
-const banner = `/*! virtual-grid v${pkg.version} | ${pkg.license} */`;
+// Antetul de copyright de pe fiecare fișier construit: numele autorului și licența rămân cu codul,
+// oriunde ar ajunge. Minificarea îl păstrează („/*!”), iar legalComments: 'none' scoate restul.
+const banner = `/*!
+ * virtual-grid v${pkg.version}
+ * Copyright (c) 2026 Antonio Lucian Popa — https://github.com/Antonio-Lucian-Popa/Virtual-Grid
+ * Licensed under the PolyForm Shield License 1.0.0 (see LICENSE).
+ * Free to use in your own products; may NOT be used to build a competing product.
+ */`;
 const common = { bundle: true, target: ['es2022'], legalComments: 'none', banner: { js: banner }, logLevel: 'warning' };
 
 mkdirSync('dist', { recursive: true });
@@ -18,7 +25,8 @@ await Promise.all([
   build({ ...common, entryPoints: ['src/ai-global.js'], format: 'iife', globalName: 'vgAI', minify: true, outfile: 'dist/virtual-grid-ai.min.js' }),
   build({ entryPoints: ['src/virtual-grid.css'], minify: true, outfile: 'dist/virtual-grid.min.css', banner: { css: banner }, logLevel: 'warning' }),
 ]);
-copyFileSync('src/virtual-grid.css', 'dist/virtual-grid.css');
+// CSS neminificat: tot cu antet, scris manual (copyFileSync n-ar pune bannerul).
+writeFileSync('dist/virtual-grid.css', `${banner.replace(/^\/\*!/, '/*')}\n${readFileSync('src/virtual-grid.css', 'utf8')}`);
 // Promptul și schema asistentului AI, pentru serverele în alte limbaje (de ex. Django).
 const proto = await import('../src/ai-protocol.js');
 
