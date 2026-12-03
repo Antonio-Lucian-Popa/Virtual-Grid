@@ -344,7 +344,19 @@ export class VirtualGrid {
     this.#commentUi?.el.remove();
     cancelAnimationFrame(this.#rafId);
     this.#root.innerHTML = '';
-    this.#root.classList.remove('vg');
+    // Containerul rămâne cum l-a primit grid-ul (poate fi refolosit, de ex. într-un SPA).
+    for (const cls of [...this.#root.classList]) {
+      if (cls === 'vg' || cls.startsWith('vg-')) {
+        this.#root.classList.remove(cls);
+      }
+    }
+    if (this.#opts.autoWidth) {
+      this.#root.style.width = '';
+    }
+    if (this.#opts.autoHeight) {
+      this.#root.style.height = '';
+    }
+    this.#root.removeAttribute('aria-busy');
   }
 
   // ===========================================================================================

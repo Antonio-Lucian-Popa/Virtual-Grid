@@ -185,3 +185,9 @@ h2 { font-size: clamp(28px, 3.4vw, 38px); letter-spacing: -.025em; line-height: 
   .hero-grid, .ex-grid { height: 320px; }
   .lead { font-size: 16px; }
 }
+
+/* ---- comutatorul de limbă */
+.lang { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; }
+.lang button { padding: 5px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: 600 12px system-ui, sans-serif; letter-spacing: .04em; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.lang button:hover:not([aria-pressed="true"]) { color: var(--text); }

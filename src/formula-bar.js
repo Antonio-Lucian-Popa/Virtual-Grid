@@ -262,6 +262,7 @@ export class FormulaBar {
     this.#unsubscribe.forEach(off => off());
     this.#assist.destroy();
     this.container.innerHTML = '';
+    this.container.classList.remove('vg-fbar');
   }
 
   #barField() {

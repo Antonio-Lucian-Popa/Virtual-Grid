@@ -1,5 +1,11 @@
 # Istoricul versiunilor
 
+## 0.1.4 (2026-12-03)
+
+- **Tabele cu puține coloane / rânduri**: `stretchColumns: 'all' | 'last'` (coloanele umplu lățimea, ca `stretchH`; cele redimensionate de utilizator rămân cum sunt) și `autoWidth` / `autoHeight` (containerul ia mărimea conținutului, cel mult cât părintele). Se pot schimba pe loc cu `setTheme()`.
+- **Site**: pagină de prezentare cu exemple live, în română și engleză, publicată împreună cu documentația și demo-ul pe GitHub Pages (`npm run site` pentru alte servere).
+- `grid.destroy()` lasă containerul curat (fără clasele `vg-*` și fără mărimea pusă de `autoWidth` / `autoHeight`), ca să poată fi refolosit; `FormulaBar.destroy()` la fel.
+
 ## 0.1.3 (2026-12-02)
 
 - **Randarea celulelor**: `columns[i].renderer` (text, HTML, element sau `{ text | html | node, className, style, title }`, cu acces la celelalte coloane ale rândului prin `ctx.get()`) și renderere gata făcute în `renderers`: `badge`, `progress`, `link`, `image`, `stars`, `trend`; plus `escapeHtml` / `safeUrl`.

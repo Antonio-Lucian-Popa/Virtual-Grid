@@ -1,4 +1,4 @@
-/*! virtual-grid v0.1.3 | MIT */
+/*! virtual-grid v0.1.4 | MIT */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -3497,7 +3497,18 @@ var VirtualGrid = class {
     this.#commentUi?.el.remove();
     cancelAnimationFrame(this.#rafId);
     this.#root.innerHTML = "";
-    this.#root.classList.remove("vg");
+    for (const cls of [...this.#root.classList]) {
+      if (cls === "vg" || cls.startsWith("vg-")) {
+        this.#root.classList.remove(cls);
+      }
+    }
+    if (this.#opts.autoWidth) {
+      this.#root.style.width = "";
+    }
+    if (this.#opts.autoHeight) {
+      this.#root.style.height = "";
+    }
+    this.#root.removeAttribute("aria-busy");
   }
   // ===========================================================================================
   // Evenimente
@@ -9361,6 +9372,7 @@ var FormulaBar = class {
     this.#unsubscribe.forEach((off) => off());
     this.#assist.destroy();
     this.container.innerHTML = "";
+    this.container.classList.remove("vg-fbar");
   }
   #barField() {
     return {
